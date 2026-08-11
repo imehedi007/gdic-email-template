@@ -1,0 +1,66 @@
+/* Green Delta Insurance PLC — Email Preview Frame Simulator Styles */
+
+.email-viewport-stage {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--space-6) var(--space-4);
+  background: #E2E8F0;
+  border-radius: var(--radius-xl);
+  min-height: 620px;
+  overflow-x: auto;
+  transition: all var(--transition-normal);
+}
+
+.email-viewport-stage.dark-mode-sim {
+  background: #0F172A;
+}
+
+.email-viewport-stage.dark-mode-sim iframe {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+.email-frame-wrapper {
+  transition: width var(--transition-normal);
+  margin: 0 auto;
+}
+
+.email-frame-wrapper[data-width="desktop"] {
+  width: 640px;
+  max-width: 100%;
+}
+
+.email-frame-wrapper[data-width="375"] {
+  width: 375px;
+}
+
+.email-frame-wrapper[data-width="320"] {
+  width: 320px;
+}
+
+.email-frame-wrapper[data-width="430"] {
+  width: 430px;
+}
+
+.email-iframe {
+  width: 100%;
+  height: 680px;
+  border: none;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  background: #FFFFFF;
+}
+
+/* Source Code View Box */
+.code-view-container {
+  background: #0F172A;
+  color: #F8FAFC;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  overflow-x: auto;
+  max-height: 600px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}

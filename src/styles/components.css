@@ -1,0 +1,366 @@
+/* Green Delta Insurance PLC — Component Showcase & UI Styles */
+
+/* ==========================================================================
+   BUTTON COMPONENTS
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0.625rem 1.25rem;
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-sm);
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+/* Primary Button (Corporate Blue) */
+.btn-primary {
+  background-color: var(--color-blue-primary);
+  color: var(--color-white);
+  border-color: var(--color-blue-primary);
+  box-shadow: 0 1px 2px rgba(10, 59, 116, 0.2);
+}
+
+.btn-primary:hover {
+  background-color: var(--color-blue-primary-hover);
+  border-color: var(--color-blue-primary-hover);
+  box-shadow: 0 4px 8px rgba(10, 59, 116, 0.25);
+}
+
+.btn-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-blue-glow);
+}
+
+.btn-primary:disabled,
+.btn-primary.disabled {
+  background-color: var(--color-slate-300);
+  border-color: var(--color-slate-300);
+  color: var(--color-slate-500);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Accent Yellow CTA Button */
+.btn-accent {
+  background-color: var(--color-yellow-primary);
+  color: var(--color-blue-dark);
+  border-color: var(--color-yellow-primary);
+  font-weight: var(--fw-bold);
+  box-shadow: 0 1px 2px rgba(242, 169, 0, 0.3);
+}
+
+.btn-accent:hover {
+  background-color: var(--color-yellow-primary-hover);
+  border-color: var(--color-yellow-primary-hover);
+  color: var(--color-blue-dark);
+}
+
+.btn-accent:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-yellow-glow);
+}
+
+/* Secondary Button (Outline Blue) */
+.btn-secondary {
+  background-color: var(--color-white);
+  color: var(--color-blue-primary);
+  border-color: var(--color-blue-primary);
+}
+
+.btn-secondary:hover {
+  background-color: var(--color-blue-light);
+  color: var(--color-blue-dark);
+}
+
+.btn-secondary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-blue-glow);
+}
+
+/* Text Link */
+.text-link {
+  color: var(--color-blue-primary);
+  font-weight: var(--fw-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--transition-fast);
+  cursor: pointer;
+}
+
+.text-link:hover {
+  color: var(--color-blue-primary-hover);
+  text-decoration-color: var(--color-yellow-primary);
+}
+
+/* ==========================================================================
+   BADGES & TAGS
+   ========================================================================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.625rem;
+  font-size: var(--font-size-xs);
+  font-weight: var(--fw-bold);
+  border-radius: var(--radius-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.badge-gold {
+  background-color: var(--color-yellow-light);
+  color: var(--color-yellow-dark);
+  border: 1px solid var(--color-yellow-border);
+}
+
+.badge-blue {
+  background-color: var(--color-blue-light);
+  color: var(--color-blue-dark);
+  border: 1px solid var(--color-blue-border);
+}
+
+.badge-dark {
+  background-color: var(--color-blue-dark);
+  color: var(--color-yellow-primary);
+}
+
+.badge-success {
+  background-color: var(--color-success-bg);
+  color: var(--color-success-text);
+  border: 1px solid var(--color-success-border);
+}
+
+/* ==========================================================================
+   CARDS & CONTAINERS
+   ========================================================================== */
+.card {
+  background: var(--color-white);
+  border: 1px solid var(--color-slate-200);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+.card-header-line {
+  border-left: 4px solid var(--color-yellow-primary);
+  padding-left: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.card-title {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-lg);
+  font-weight: var(--fw-bold);
+  color: var(--color-blue-dark);
+}
+
+/* Notice / Alert Cards */
+.notice-box {
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  margin-bottom: var(--space-4);
+}
+
+.notice-info {
+  background-color: var(--color-blue-light);
+  border: 1px solid var(--color-blue-border);
+  color: var(--color-blue-dark);
+}
+
+.notice-success {
+  background-color: var(--color-success-bg);
+  border: 1px solid var(--color-success-border);
+  color: var(--color-success-text);
+}
+
+.notice-warning {
+  background-color: var(--color-yellow-light);
+  border: 1px solid var(--color-yellow-border);
+  color: var(--color-yellow-dark);
+}
+
+.notice-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.notice-title {
+  font-weight: var(--fw-bold);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-1);
+}
+
+.notice-body {
+  font-size: var(--font-size-sm);
+  line-height: var(--lh-normal);
+}
+
+/* ==========================================================================
+   FORM INPUTS & STATES
+   ========================================================================== */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+
+.form-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--fw-bold);
+  color: var(--color-slate-800);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.form-input {
+  padding: 0.625rem 0.875rem;
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-sm);
+  color: var(--color-slate-900);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-slate-300);
+  border-radius: var(--radius-md);
+  outline: none;
+  transition: all var(--transition-fast);
+}
+
+.form-input::placeholder {
+  color: var(--color-slate-400);
+}
+
+.form-input:focus {
+  border-color: var(--color-blue-primary);
+  box-shadow: var(--shadow-focus);
+}
+
+.form-input.is-error {
+  border-color: var(--color-danger-text);
+}
+
+.form-input:disabled {
+  background-color: var(--color-slate-100);
+  color: var(--color-slate-400);
+  cursor: not-allowed;
+}
+
+.form-hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-slate-500);
+}
+
+.form-error {
+  font-size: var(--font-size-xs);
+  color: var(--color-danger-text);
+  font-weight: var(--fw-medium);
+}
+
+/* Dividers */
+.divider-gold {
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-yellow-primary) 0%, rgba(242, 169, 0, 0.2) 100%);
+  border: none;
+  margin: var(--space-6) 0;
+  border-radius: var(--radius-pill);
+}
+
+.divider-subtle {
+  height: 1px;
+  background-color: var(--color-slate-200);
+  border: none;
+  margin: var(--space-6) 0;
+}
+
+/* ==========================================================================
+   EMAIL PREVIEW SIMULATOR STYLES
+   ========================================================================== */
+.email-preview-container {
+  background: #E2E8F0;
+  padding: var(--space-8) var(--space-4);
+  border-radius: var(--radius-xl);
+  display: flex;
+  justify-content: center;
+}
+
+.email-frame {
+  width: 100%;
+  max-width: 600px;
+  background: var(--color-white);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  border: 1px solid var(--color-slate-300);
+}
+
+.email-header-bar {
+  background-color: var(--color-blue-dark);
+  padding: var(--space-6);
+  text-align: center;
+  border-bottom: 4px solid var(--color-yellow-primary);
+}
+
+.email-logo-title {
+  color: var(--color-white);
+  font-size: var(--font-size-xl);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.02em;
+}
+
+.email-logo-sub {
+  color: var(--color-yellow-primary);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: var(--fw-semibold);
+  margin-top: 2px;
+}
+
+.email-body-content {
+  padding: var(--space-8) var(--space-6);
+}
+
+.email-notice-card {
+  background: var(--color-yellow-light);
+  border-left: 4px solid var(--color-yellow-primary);
+  padding: var(--space-4);
+  margin: var(--space-6) 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.email-bulletproof-cta {
+  display: block;
+  width: 100%;
+  text-align: center;
+  background-color: var(--color-blue-primary);
+  color: #FFFFFF !important;
+  font-weight: bold;
+  padding: 14px 24px;
+  border-radius: 4px;
+  text-decoration: none;
+  margin: var(--space-6) 0;
+}
+
+.email-footer-bar {
+  background: var(--color-slate-100);
+  border-top: 1px solid var(--color-slate-200);
+  padding: var(--space-6);
+  text-align: center;
+  font-size: 11px;
+  color: var(--color-slate-500);
+  line-height: 1.5;
+}
