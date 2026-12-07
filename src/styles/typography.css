@@ -1,251 +1,41 @@
-/* Green Delta Insurance PLC — Typography Rules & Font Comparison Styles */
-
-/* Utility Classes for Fonts */
-.font-gotham { font-family: var(--font-gotham) !important; }
-.font-inter { font-family: var(--font-inter) !important; }
-.font-jakarta { font-family: var(--font-jakarta) !important; }
-.font-dm-sans { font-family: var(--font-dm-sans) !important; }
-.font-poppins { font-family: var(--font-poppins) !important; }
-.font-ibm-plex { font-family: var(--font-ibm-plex) !important; }
-.font-email-safe { font-family: var(--font-email-safe) !important; }
-
-/* Font Comparison Lab Layout */
-.font-comparison-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: var(--space-6);
-  margin-top: var(--space-6);
-}
-
-.font-card {
-  background: var(--color-white);
-  border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  box-shadow: var(--shadow-sm);
-  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
-  position: relative;
-  overflow: hidden;
-}
-
-.font-card:hover {
-  border-color: var(--color-blue-border);
-  box-shadow: var(--shadow-md);
-}
-
-.font-card.recommended-card {
-  border: 2px solid var(--color-blue-primary);
-  background: linear-gradient(180deg, #FFFFFF 0%, #F5F8FC 100%);
-}
-
-.font-card.recommended-card::before {
-  content: "★ RECOMMENDED FOR GDIC";
-  position: absolute;
-  top: 0;
-  right: 0;
-  background: var(--color-blue-primary);
-  color: var(--color-white);
-  font-size: var(--font-size-xs);
-  font-weight: var(--fw-bold);
-  padding: var(--space-1) var(--space-3);
-  border-bottom-left-radius: var(--radius-md);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.font-card-header {
-  border-bottom: 1px solid var(--color-slate-100);
-  padding-bottom: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-
-.font-candidate-title {
-  font-size: var(--font-size-xl);
-  font-weight: var(--fw-bold);
-  color: var(--color-blue-dark);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.font-badge {
-  font-size: var(--font-size-xs);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-weight: var(--fw-semibold);
-}
-
-.font-badge-corp { background: #E2E8F0; color: #1E293B; }
-.font-badge-modern { background: #E0F2FE; color: #0369A1; }
-.font-badge-clean { background: #DCFCE7; color: #15803D; }
-.font-badge-bold { background: #FEF3C7; color: #B45309; }
-
-.font-meta-tag {
-  font-size: var(--font-size-xs);
-  color: var(--color-slate-500);
-  margin-top: var(--space-1);
-  font-family: var(--font-family-mono);
-}
-
-/* Comparison Elements inside Card */
-.specimen-group {
-  margin-bottom: var(--space-4);
-}
-
-.specimen-label {
-  font-size: var(--font-size-xs);
-  font-weight: var(--fw-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-slate-400);
-  margin-bottom: var(--space-1);
-  display: block;
-}
-
-.specimen-company {
-  font-size: var(--font-size-lg);
-  font-weight: var(--fw-bold);
-  color: var(--color-blue-dark);
-  letter-spacing: -0.01em;
-}
-
-.specimen-heading {
-  font-size: var(--font-size-xl);
-  font-weight: var(--fw-bold);
-  color: var(--color-blue-primary);
-  line-height: var(--lh-snug);
-}
-
-.specimen-subheading {
-  font-size: var(--font-size-base);
-  font-weight: var(--fw-semibold);
-  color: var(--color-slate-800);
-  line-height: var(--lh-snug);
-}
-
-.specimen-body {
-  font-size: var(--font-size-sm);
-  color: var(--color-slate-700);
-  line-height: var(--lh-relaxed);
-}
-
-.specimen-cta-btn {
-  display: inline-block;
-  background: var(--color-blue-primary);
-  color: var(--color-white);
-  padding: 8px 16px;
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-  font-weight: var(--fw-semibold);
-  text-decoration: none;
-}
-
-.specimen-numbers {
-  font-size: var(--font-size-sm);
-  font-weight: var(--fw-bold);
-  color: var(--color-blue-dark);
-  background: var(--color-slate-50);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-slate-200);
-  font-feature-settings: "tnum" 1;
-}
-
-.specimen-micro {
-  font-size: var(--font-size-xs);
-  color: var(--color-slate-500);
-  font-style: italic;
-}
-
-/* Font Pairing Tester Section */
-.pairing-tester-card {
-  background: var(--color-white);
-  border: 1px solid var(--color-blue-border);
-  border-radius: var(--radius-xl);
-  padding: var(--space-8);
-  box-shadow: var(--shadow-md);
-  margin-top: var(--space-8);
-}
-
-.pairing-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  align-items: center;
+/* Anek typography hierarchy specimens */
+.type-scale-scroll {
+  overflow-x: auto;
   background: var(--color-blue-subtle);
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
   border: 1px solid var(--color-blue-border);
-  margin-bottom: var(--space-6);
+  border-radius: var(--radius-lg);
 }
 
-.pairing-selector-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  flex: 1;
-  min-width: 220px;
-}
-
-.pairing-selector-group label {
-  font-size: var(--font-size-xs);
-  font-weight: var(--fw-bold);
-  color: var(--color-blue-dark);
-  text-transform: uppercase;
-}
-
-.pairing-select {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-slate-300);
-  background: var(--color-white);
-  font-size: var(--font-size-sm);
-  color: var(--color-slate-900);
-  outline: none;
-  cursor: pointer;
-}
-
-.pairing-select:focus {
-  border-color: var(--color-blue-primary);
-  box-shadow: var(--shadow-focus);
-}
-
-/* Typography Hierarchy Scale Table */
 .type-scale-table {
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  margin-top: var(--space-4);
-  background: var(--color-white);
-  border: 1px solid var(--color-slate-200);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-
-.type-scale-table th {
-  background: var(--color-blue-subtle);
-  color: var(--color-blue-dark);
-  font-size: var(--font-size-xs);
-  font-weight: var(--fw-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: var(--space-3) var(--space-4);
+  min-width: 44rem;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
   text-align: left;
-  border-bottom: 1px solid var(--color-slate-200);
 }
 
-.type-scale-table td {
-  padding: var(--space-4);
-  border-bottom: 1px solid var(--color-slate-100);
-  color: var(--color-slate-800);
-  vertical-align: middle;
+.type-scale-table :is(th, td) {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-blue-border);
 }
 
-.type-scale-table tr:last-child td {
-  border-bottom: none;
+.type-scale-table thead {
+  background: var(--color-blue-dark);
+  color: var(--color-yellow-primary);
+}
+
+.type-scale-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.type-scale-table td:nth-child(3) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .type-scale-sample {
-  color: var(--color-blue-dark);
-  font-weight: var(--fw-bold);
+  display: block;
+  min-width: 12rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
 }

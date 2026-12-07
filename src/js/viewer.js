@@ -1,5 +1,6 @@
-import { TEMPLATES_CATALOG, TEMPLATES_DATA } from '../data/templates-data.js';
+import { RENEWAL_REMINDERS, TEMPLATES_CATALOG, TEMPLATES_DATA } from '../data/templates-data.js';
 import { analyzeSmsMessage } from '../engine/sms-calculator.js';
+import { initEmailSubjectCopy, renderEmailSubject } from './email-subject.js';
 
 import { getBrandGuidelinesEmail } from '../templates/brand-guidelines.js';
 import { getOtpEmail, getOtpSms } from '../templates/otp.js';
@@ -10,6 +11,10 @@ import { getRegistrationSuccessEmail, getRegistrationSuccessSms } from '../templ
 import { getRegistrationFailedEmail, getRegistrationFailedSms } from '../templates/reg-failed.js';
 import { getPolicyIssuedEmail, getPolicyIssuedSms } from '../templates/policy-issued.js';
 import { getPolicyRejectedEmail, getPolicyRejectedSms } from '../templates/policy-rejected.js';
+import { getPolicyRefundEmail, getPolicyRefundSms, getRefundConfirmationEmail, getRefundConfirmationSms } from '../templates/policy-refund.js';
+import { getRenewalReminderEmail, getRenewalReminderSms } from '../templates/renewal-reminder.js';
+import { getPolicyExpiredEmail, getPolicyExpiredSms } from '../templates/policy-expired.js';
+import { getRenewalFollowUpEmail, getRenewalFollowUpSms } from '../templates/renewal-follow-up.js';
 
 const emailGenerators = {
   "brand-guidelines": getBrandGuidelinesEmail,
@@ -20,7 +25,12 @@ const emailGenerators = {
   "registration-success": getRegistrationSuccessEmail,
   "registration-failed": getRegistrationFailedEmail,
   "policy-issued": getPolicyIssuedEmail,
-  "policy-rejected": getPolicyRejectedEmail
+  "policy-rejected": getPolicyRejectedEmail,
+  "policy-refund": getPolicyRefundEmail,
+  "refund-confirmation": getRefundConfirmationEmail,
+  "policy-expired": getPolicyExpiredEmail,
+  "renewal-follow-up": getRenewalFollowUpEmail,
+  ...Object.fromEntries(RENEWAL_REMINDERS.map(({ id }) => [id, () => getRenewalReminderEmail(TEMPLATES_DATA[id])]))
 };
 
 const smsGenerators = {
@@ -31,28 +41,62 @@ const smsGenerators = {
   "registration-success": getRegistrationSuccessSms,
   "registration-failed": getRegistrationFailedSms,
   "policy-issued": getPolicyIssuedSms,
-  "policy-rejected": getPolicyRejectedSms
+  "policy-rejected": getPolicyRejectedSms,
+  "policy-refund": getPolicyRefundSms,
+  "refund-confirmation": getRefundConfirmationSms,
+  "policy-expired": getPolicyExpiredSms,
+  "renewal-follow-up": getRenewalFollowUpSms,
+  ...Object.fromEntries(RENEWAL_REMINDERS.map(({ id }) => [id, () => getRenewalReminderSms(TEMPLATES_DATA[id])]))
 };
 
+function initImagePreview(frameDocument, button) {
+  const updateImages = Array.from(frameDocument.images, image => {
+    const initialDisplay = image.style.display;
+    const fallback = frameDocument.createElement("span");
+    fallback.textContent = image.alt;
+    fallback.style.fontWeight = "700";
+    image.after(fallback);
+
+    const update = () => {
+      const blocked = button.getAttribute("aria-pressed") === "true";
+      const failed = image.complete && !image.naturalWidth;
+      image.style.display = blocked || failed ? "none" : initialDisplay;
+      fallback.hidden = !(blocked || failed) || !image.alt;
+    };
+
+    image.addEventListener("error", update);
+    image.addEventListener("load", update);
+    update();
+    return update;
+  });
+
+  button.addEventListener("click", () => {
+    const blocked = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", String(blocked));
+    button.classList.toggle("active", blocked);
+    updateImages.forEach(update => update());
+  });
+}
+
 export function renderTemplateViewer(templateId, viewType = "email") {
-  const meta = TEMPLATES_CATALOG.find(t => t.id === templateId) || TEMPLATES_CATALOG[1];
-  const isEmail = viewType === "email";
+  const renewal = templateId === "renewal-reminder" ? RENEWAL_REMINDERS[0]
+    : RENEWAL_REMINDERS.find(({ id }) => id === templateId);
+  const previewId = renewal?.id ?? templateId;
+  const catalogId = renewal ? "renewal-reminder" : templateId;
+  const meta = TEMPLATES_CATALOG.find(t => t.id === catalogId) || TEMPLATES_CATALOG[1];
+  const isEmail = viewType === "email" || !meta.hasSms;
+  const channel = isEmail ? "email" : "sms";
 
-  let htmlContent = "";
-  let smsContent = "";
-
-  if (emailGenerators[templateId]) {
-    htmlContent = emailGenerators[templateId]();
-  }
-
-  if (smsGenerators[templateId]) {
-    smsContent = smsGenerators[templateId]();
-  }
-
+  const htmlContent = isEmail ? emailGenerators[previewId]?.() ?? "" : "";
+  const smsContent = isEmail ? "" : smsGenerators[previewId]?.() ?? "";
   const smsStats = isEmail ? null : analyzeSmsMessage(smsContent);
 
   const container = document.getElementById("app-root");
   if (!container) return;
+  const switchingRenewal = renewal && container.querySelector(".renewal-options");
+  const previousWidth = switchingRenewal && container.querySelector("#email-wrapper")?.dataset.width;
+  const wasDark = switchingRenewal && container.querySelector("#toggle-dark-sim")?.getAttribute("aria-pressed") === "true";
+  const imagesWereBlocked = switchingRenewal && container.querySelector("#toggle-no-img")?.getAttribute("aria-pressed") === "true";
 
   container.innerHTML = `
     <div class="container viewer-container">
@@ -82,15 +126,25 @@ export function renderTemplateViewer(templateId, viewType = "email") {
             <button class="control-btn" data-viewport-width="320">Compact (320px)</button>
           </div>
 
-          <button id="toggle-dark-sim" class="control-btn">🌙 Dark Mode</button>
-          <button id="toggle-no-img" class="control-btn">🖼️ Block Images</button>
-          <button id="toggle-code-view" class="control-btn">‹/› View HTML Source</button>
-          <button id="copy-template-btn" class="control-btn" style="background: #F2A900; color: #001D3D; font-weight: bold;">Copy HTML</button>
+          <button id="toggle-dark-sim" class="control-btn" aria-pressed="false">🌙 Dark Mode</button>
+          <button id="toggle-no-img" class="control-btn" aria-pressed="false">🖼️ Block Images</button>
           ` : `
           <button id="copy-sms-btn" class="control-btn" style="background: #F2A900; color: #001D3D; font-weight: bold;">Copy SMS Text</button>
           `}
         </div>
       </div>
+
+      ${renewal ? `
+        <section class="renewal-options" aria-labelledby="renewal-options-title">
+          <h2 id="renewal-options-title">Reminder timing</h2>
+          <nav class="renewal-timing" aria-label="Renewal reminder timing">
+            ${RENEWAL_REMINDERS.map(({ id, daysBeforeExpiry }) => `
+              <a href="#/templates/${id}/${channel}"${id === renewal.id ? ' aria-current="page"' : ''}>${daysBeforeExpiry ? `${daysBeforeExpiry} days` : "0 days (last day)"}</a>
+            `).join("")}
+          </nav>
+          ${isEmail ? `${renderEmailSubject(previewId)}<div class="gallery-copy-status" role="status"></div>` : ""}
+        </section>
+      ` : ""}
 
       <!-- Viewer Main Content Area -->
       ${isEmail ? `
@@ -101,13 +155,9 @@ export function renderTemplateViewer(templateId, viewType = "email") {
         </div>
       </div>
 
-      <!-- Raw HTML Source Container (Hidden by default) -->
-      <div id="code-view-box" class="code-view-container" style="display: none; margin-top: 16px;">
-        <pre><code id="code-content"></code></pre>
-      </div>
       ` : `
       <!-- SMS Viewport Stage -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-top: 24px;">
+      <div class="sms-preview-layout">
         
         <!-- Mobile Device Frame -->
         <div class="sms-device-frame">
@@ -150,7 +200,7 @@ export function renderTemplateViewer(templateId, viewType = "email") {
             <tr>
               <td style="padding: 8px 0; color: #64748B;">Dynamic Payload Data:</td>
               <td style="padding: 8px 0; font-family: monospace; font-size: 11px; color: #334155;">
-                ${JSON.stringify(TEMPLATES_DATA[templateId] || {}, null, 2).substring(0, 140)}...
+                ${JSON.stringify(TEMPLATES_DATA[previewId] || {}, null, 2).substring(0, 140)}...
               </td>
             </tr>
           </table>
@@ -166,17 +216,18 @@ export function renderTemplateViewer(templateId, viewType = "email") {
     </div>
   `;
 
+  const renewalOptions = container.querySelector(".renewal-options");
+  if (renewalOptions) {
+    initEmailSubjectCopy(renewalOptions, renewalOptions.querySelector(".gallery-copy-status"));
+  }
+
   // Attach Email Viewer Event Listeners
   if (isEmail) {
     const iframe = document.getElementById("email-iframe");
-    const codeContent = document.getElementById("code-content");
     if (iframe) {
       iframe.contentWindow.document.open();
       iframe.contentWindow.document.write(htmlContent);
       iframe.contentWindow.document.close();
-    }
-    if (codeContent) {
-      codeContent.textContent = htmlContent;
     }
 
     // Viewport Width Resizer
@@ -196,51 +247,23 @@ export function renderTemplateViewer(templateId, viewType = "email") {
     const stage = document.getElementById("email-stage");
     if (darkBtn && stage) {
       darkBtn.addEventListener("click", () => {
-        stage.classList.toggle("dark-mode-sim");
-        darkBtn.classList.toggle("active");
+        const dark = stage.classList.toggle("dark-mode-sim");
+        darkBtn.classList.toggle("active", dark);
+        darkBtn.setAttribute("aria-pressed", String(dark));
       });
     }
 
     // Block Images Simulator
     const noImgBtn = document.getElementById("toggle-no-img");
     if (noImgBtn && iframe) {
-      noImgBtn.addEventListener("click", () => {
-        noImgBtn.classList.toggle("active");
-        const isBlocked = noImgBtn.classList.contains("active");
-        const imgs = iframe.contentWindow.document.querySelectorAll("img");
-        imgs.forEach(img => {
-          if (isBlocked) {
-            img.style.display = "none";
-          } else {
-            img.style.display = "block";
-          }
-        });
-      });
+      initImagePreview(iframe.contentDocument, noImgBtn);
     }
 
-    // Toggle Source Code View
-    const codeBtn = document.getElementById("toggle-code-view");
-    const codeBox = document.getElementById("code-view-box");
-    const emailStage = document.getElementById("email-stage");
-    if (codeBtn && codeBox && emailStage) {
-      codeBtn.addEventListener("click", () => {
-        const isShowing = codeBox.style.display !== "none";
-        codeBox.style.display = isShowing ? "none" : "block";
-        emailStage.style.display = isShowing ? "flex" : "none";
-        codeBtn.classList.toggle("active");
-      });
+    if (previousWidth) {
+      container.querySelector(`[data-viewport-width="${previousWidth}"]`)?.click();
     }
-
-    // Copy HTML Button
-    const copyBtn = document.getElementById("copy-template-btn");
-    if (copyBtn) {
-      copyBtn.addEventListener("click", () => {
-        navigator.clipboard.writeText(htmlContent).then(() => {
-          copyBtn.textContent = "✓ Copied HTML!";
-          setTimeout(() => copyBtn.textContent = "Copy HTML", 2000);
-        });
-      });
-    }
+    if (wasDark) darkBtn?.click();
+    if (imagesWereBlocked) noImgBtn?.click();
   } else {
     // Copy SMS Button
     const copySmsBtn = document.getElementById("copy-sms-btn");

@@ -1,56 +1,23 @@
-import { TEMPLATES_CATALOG, TEMPLATES_DATA } from '../data/templates-data.js';
+import { TEMPLATES_CATALOG } from '../data/templates-data.js';
+import { initEmailSubjectCopy, renderEmailSubject } from './email-subject.js';
 
-export function renderTemplateGallery() {
+const galleryFilters = [
+  ["all", "All Templates"],
+  ["Security", "Security"],
+  ["Transaction", "Transactions"],
+  ["Policy", "Policy"],
+  ["Account", "Account"]
+];
+
+export function renderTemplateGallery(category = "all", onCategoryChange) {
   const container = document.getElementById("app-root");
   if (!container) return;
 
   container.innerHTML = `
-    <!-- Hero Banner -->
     <section class="gallery-hero">
       <div class="container">
-        <div class="gallery-hero-wrapper">
-          <div class="gallery-hero-main">
-            <div class="gallery-hero-pill">
-              <span class="pulse-dot"></span> Transactional Communication System
-            </div>
-            <h1 class="gallery-title">
-              Green Delta Insurance <span>PLC</span> — Template System
-            </h1>
-            <p class="gallery-subtitle">
-              Enterprise Email & Transactional SMS template gallery for Green Delta Insurance PLC, Bangladesh. Engineered with W3C HTML table standards, Outlook desktop rendering, 2-minute OTP security, and reference-matched Purchase Confirmation.
-            </p>
-            
-            <div class="hero-feature-tags">
-              <span class="hero-tag">✉️ HTML Table Standard</span>
-              <span class="hero-tag">💬 Paired SMS Messages</span>
-              <span class="hero-tag">🔗 Resume Order Deep Links</span>
-              <span class="hero-tag">🎨 Email & SMS Specific Branding</span>
-            </div>
-          </div>
-
-          <!-- Hero Metrics Card -->
-          <div class="hero-stats-card">
-            <div class="stat-card-title">Template System Overview</div>
-            <div class="stat-grid">
-              <div class="stat-item">
-                <span class="stat-num">8</span>
-                <span class="stat-lbl">Email Templates</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-num">8</span>
-                <span class="stat-lbl">SMS Previews</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-num">100%</span>
-                <span class="stat-lbl">Mobile & Outlook</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-num">WCAG 2.1</span>
-                <span class="stat-lbl">AA Compliant</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <h1 class="gallery-title">Email <span>&amp;</span> SMS Templates</h1>
+        <p class="gallery-subtitle">Preview Green Delta Insurance PLC messages for account security, registration, payments, and policy updates.</p>
       </div>
     </section>
 
@@ -60,11 +27,11 @@ export function renderTemplateGallery() {
       <!-- Filter Bar -->
       <div class="filter-bar">
         <div class="filter-tabs" id="category-filter-tabs">
-          <button class="filter-btn active" data-filter="all">All Templates (8)</button>
-          <button class="filter-btn" data-filter="Security">Security (2)</button>
-          <button class="filter-btn" data-filter="Transaction">Transactions (2)</button>
-          <button class="filter-btn" data-filter="Policy">Policy (2)</button>
-          <button class="filter-btn" data-filter="Account">Account (2)</button>
+          ${galleryFilters.map(([filter, label]) => {
+            const count = filter === "all" ? TEMPLATES_CATALOG.length
+              : TEMPLATES_CATALOG.filter(({ category }) => category === filter).length;
+            return `<button class="filter-btn" data-filter="${filter}">${label} (${count})</button>`;
+          }).join("")}
         </div>
 
         <div style="display: flex; gap: 8px; align-items: center;">
@@ -74,8 +41,8 @@ export function renderTemplateGallery() {
 
       <!-- Template Cards Grid -->
       <div class="gallery-grid" id="templates-grid">
-        ${renderGalleryCards(TEMPLATES_CATALOG)}
       </div>
+      <div class="gallery-copy-status" role="status"></div>
 
     </div>
   `;
@@ -83,6 +50,8 @@ export function renderTemplateGallery() {
   // Attach filter event listeners
   const tabs = document.querySelectorAll("#category-filter-tabs .filter-btn");
   const searchInput = document.getElementById("gallery-search");
+  const grid = document.getElementById("templates-grid");
+  const copyStatus = container.querySelector(".gallery-copy-status");
 
   function filterCatalog() {
     const activeTab = document.querySelector("#category-filter-tabs .filter-btn.active");
@@ -95,23 +64,34 @@ export function renderTemplateGallery() {
       return matchCat && matchQuery;
     });
 
-    const grid = document.getElementById("templates-grid");
     if (grid) {
       grid.innerHTML = renderGalleryCards(filtered);
     }
   }
 
+  function selectCategory(category) {
+    tabs.forEach(tab => {
+      const selected = tab.dataset.filter === category;
+      tab.classList.toggle("active", selected);
+      tab.setAttribute("aria-pressed", String(selected));
+    });
+    filterCatalog();
+  }
+
+  selectCategory(category);
+
   tabs.forEach(tab => {
     tab.addEventListener("click", () => {
-      tabs.forEach(t => t.classList.remove("active"));
-      tab.classList.add("active");
-      filterCatalog();
+      selectCategory(tab.dataset.filter);
+      onCategoryChange?.(tab.dataset.filter);
     });
   });
 
   if (searchInput) {
     searchInput.addEventListener("input", filterCatalog);
   }
+
+  initEmailSubjectCopy(grid, copyStatus);
 }
 
 function renderGalleryCards(catalog) {
@@ -124,7 +104,6 @@ function renderGalleryCards(catalog) {
   }
 
   return catalog.map(item => {
-    const sharedData = TEMPLATES_DATA[item.id] || {};
     return `
       <div class="template-card" data-category="${item.category}">
         <div>
@@ -138,11 +117,7 @@ function renderGalleryCards(catalog) {
         </div>
 
         <div>
-          ${sharedData.emailSubject ? `
-          <div style="background: var(--color-blue-subtle); padding: 8px 12px; border-radius: 6px; font-size: 11px; color: var(--color-slate-700); margin-bottom: 12px; font-family: monospace;">
-            <strong>Subject:</strong> ${sharedData.emailSubject.substring(0, 48)}...
-          </div>
-          ` : ''}
+          ${renderEmailSubject(item.id)}
 
           <div class="template-card-actions">
             ${item.hasEmail ? `

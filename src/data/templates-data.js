@@ -29,6 +29,18 @@ export const BRAND_DATA = {
   }
 };
 
+export const RENEWAL_REMINDERS = [15, 10, 5, 0].map(daysBeforeExpiry => ({
+  id: `renewal-reminder-${daysBeforeExpiry}`,
+  daysBeforeExpiry
+}));
+
+const renewalPolicySample = {
+  customerName: "Farhana Yasmin",
+  policyNumber: "POL-FIRE-2026-88951",
+  insuranceType: "Fire & Special Perils Insurance",
+  expiryDate: "31 Dec 2026"
+};
+
 export const TEMPLATES_CATALOG = [
   {
     id: "otp",
@@ -95,12 +107,57 @@ export const TEMPLATES_CATALOG = [
   },
   {
     id: "policy-rejected",
-    title: "Policy Rejected / Refund",
+    title: "Policy Rejected",
     category: "Policy",
-    description: "Policy application decline alert with refund initiation details and IDRA reference.",
+    description: "Policy application decision with the underwriting reason and contact details for follow-up.",
     hasEmail: true,
     hasSms: true,
-    badge: "Refund Active"
+    badge: "Application Declined"
+  },
+  {
+    id: "policy-refund",
+    title: "Refund Initiated",
+    category: "Policy",
+    description: "Confirmation that a premium refund has been initiated, with the amount, reference, and estimated processing time.",
+    hasEmail: true,
+    hasSms: true,
+    badge: "Refund Initiated"
+  },
+  {
+    id: "refund-confirmation",
+    title: "Refund Confirmation",
+    category: "Policy",
+    description: "Confirmation that a premium refund is complete, with the amount, reference, and completion date.",
+    hasEmail: true,
+    hasSms: true,
+    badge: "Refund Completed"
+  },
+  {
+    id: "renewal-reminder",
+    title: "Renewal Reminder",
+    category: "Policy",
+    description: "Email and SMS reminders 15 days, 10 days, and 5 days before policy expiry, plus a final reminder on the last day.",
+    hasEmail: true,
+    hasSms: true,
+    badge: "4 Reminder Stages"
+  },
+  {
+    id: "policy-expired",
+    title: "Policy Expired",
+    category: "Policy",
+    description: "Email and SMS confirmation sent the day after expiry, with the expiry date and a link to view the policy.",
+    hasEmail: true,
+    hasSms: true,
+    badge: "Expired"
+  },
+  {
+    id: "renewal-follow-up",
+    title: "Renewal Follow-up",
+    category: "Policy",
+    description: "Email and SMS follow-up sent 360 days after expiry, with the previous policy reference and a link to review coverage options.",
+    hasEmail: true,
+    hasSms: true,
+    badge: "360 Days After Expiry"
   }
 ];
 
@@ -202,10 +259,52 @@ export const TEMPLATES_DATA = {
     applicationId: "APP-IND-2026-7712",
     insuranceType: "Industrial Risk Management Policy",
     declineReason: "High-risk structural audit evaluation without secondary fire suppression infrastructure.",
+    emailSubject: "Policy Application Rejected — APP-IND-2026-7712",
+    smsMessage: "GDIC: Your policy application APP-IND-2026-7712 was declined after underwriting review. For details, call 16516."
+  },
+
+  "policy-refund": {
+    customerName: "Tanvir Rahman",
+    applicationId: "APP-IND-2026-7712",
     refundAmount: "45,000.00 BDT",
-    refundStatus: "Initiated to Bank Account (Ref: BFT-991208)",
-    refundEstDays: "3-5 Working Days",
-    emailSubject: "Application Status Update & Refund Notification — APP-IND-2026-7712",
-    smsMessage: "Green Delta Insurance: Application APP-IND-2026-7712 declined due to risk compliance. Refund of 45,000 BDT initiated (Ref: BFT-991208) to your bank account."
-  }
+    refundReference: "BFT-991208",
+    refundMethod: "Bank transfer",
+    refundEstDays: "3-5 working days",
+    emailSubject: "Premium Refund Initiated — APP-IND-2026-7712",
+    smsMessage: "GDIC: Refund of BDT 45,000.00 initiated for APP-IND-2026-7712. Ref: BFT-991208. Estimated time: 3-5 working days. Help: 16516."
+  },
+
+  "refund-confirmation": {
+    customerName: "Tanvir Rahman",
+    applicationId: "APP-IND-2026-7712",
+    refundAmount: "45,000.00 BDT",
+    refundReference: "BFT-991208",
+    refundMethod: "Bank transfer",
+    refundCompletedDate: "14 Aug 2026",
+    emailSubject: "Premium Refund Confirmation — APP-IND-2026-7712",
+    smsMessage: "GDIC: Refund of BDT 45,000.00 completed for APP-IND-2026-7712 on 14 Aug 2026. Ref: BFT-991208. Help: 16516."
+  },
+  "policy-expired": {
+    ...renewalPolicySample,
+    portalUrl: BRAND_DATA.portalUrl,
+    emailSubject: `Policy Expired — ${renewalPolicySample.policyNumber}`
+  },
+
+  "renewal-follow-up": {
+    ...renewalPolicySample,
+    coverageUrl: BRAND_DATA.portalUrl,
+    emailSubject: `Renewal Follow-up — ${renewalPolicySample.policyNumber}`
+  },
+
+  ...Object.fromEntries(RENEWAL_REMINDERS.map(({ id, daysBeforeExpiry }) => [
+    id,
+    {
+      ...renewalPolicySample,
+      renewalUrl: BRAND_DATA.portalUrl,
+      daysBeforeExpiry,
+      emailSubject: daysBeforeExpiry
+        ? `Renewal Reminder: Policy Expires in ${daysBeforeExpiry} Days — ${renewalPolicySample.policyNumber}`
+        : `Final Renewal Reminder: Policy Expires Today — ${renewalPolicySample.policyNumber}`
+    }
+  ]))
 };

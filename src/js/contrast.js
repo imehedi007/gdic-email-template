@@ -1,82 +1,42 @@
 /**
- * WCAG 2.1 Relative Luminance & Contrast Ratio Calculator Utility
- * Compliant with W3C WCAG 2.1 Specifications
+ * WCAG 2.1 text contrast using the Brand page's sRGB color tokens.
  */
-
-// Helper to convert hex to RGB
-function hexToRgb(hex) {
-  let cleanHex = hex.replace('#', '');
-  if (cleanHex.length === 3) {
-    cleanHex = cleanHex.split('').map(char => char + char).join('');
-  }
-  const num = parseInt(cleanHex, 16);
-  return {
-    r: (num >> 16) & 255,
-    g: (num >> 8) & 255,
-    b: num & 255
-  };
-}
-
-// Calculate relative luminance
-function getLuminance(r, g, b) {
-  const [rs, gs, bs] = [r, g, b].map(v => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+function getLuminance(hex) {
+  const rgb = hex.slice(1).match(/../g).map(channel => {
+    const srgb = Number.parseInt(channel, 16) / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
 }
 
-// Calculate contrast ratio between two HEX colors
-export function calculateContrast(hex1, hex2) {
-  const rgb1 = hexToRgb(hex1);
-  const rgb2 = hexToRgb(hex2);
-  
-  const lum1 = getLuminance(rgb1.r, rgb1.g, rgb1.b);
-  const lum2 = getLuminance(rgb2.r, rgb2.g, rgb2.b);
-  
-  const brightest = Math.max(lum1, lum2);
-  const darkest = Math.min(lum1, lum2);
-  
-  const ratio = (brightest + 0.05) / (darkest + 0.05);
-  return Math.round(ratio * 100) / 100;
+export function calculateContrast(first, second) {
+  const a = getLuminance(first);
+  const b = getLuminance(second);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-// Evaluate status according to WCAG 2.1 rules
-export function evaluateWcag(ratio, isLargeText = false) {
-  if (ratio >= 7.0) {
-    return { status: 'PASS (AAA)', class: 'contrast-badge-pass-aaa', desc: 'Exceeds highest WCAG AAA standards for all text sizes.' };
-  } else if (ratio >= 4.5) {
-    return { status: 'PASS (AA)', class: 'contrast-badge-pass-aa', desc: 'Meets WCAG AA standards for body text and UI controls.' };
-  } else if (ratio >= 3.0) {
-    return { status: isLargeText ? 'PASS (AA Large)' : 'CAUTION', class: 'contrast-badge-caution', desc: isLargeText ? 'Meets WCAG AA for large text (≥18pt) only.' : 'Passes for large text/headings only. Avoid for body copy.' };
-  } else {
-    return { status: 'FAIL', class: 'contrast-badge-fail', desc: 'Fails WCAG 2.1 minimum accessibility threshold (<3.0:1).' };
-  }
+export function evaluateWcag(ratio) {
+  if (ratio >= 7) return { label: "AAA for regular text", level: "pass" };
+  if (ratio >= 4.5) return { label: "AA for regular text", level: "pass" };
+  if (ratio >= 3) return { label: "AA for large text only", level: "caution" };
+  return { label: "Fails AA for text", level: "fail" };
 }
 
-// Automatically calculate and populate all contrast cards in DOM
-export function initContrastCards() {
-  const cards = document.querySelectorAll(".contrast-card");
-  cards.forEach(card => {
-    const bg = card.getAttribute("data-bg-hex");
-    const fg = card.getAttribute("data-fg-hex");
-    if (!bg || !fg) return;
+export function initContrastCards(brandSection) {
+  const styles = getComputedStyle(brandSection);
+  brandSection.querySelectorAll("[data-contrast-fg][data-contrast-bg]").forEach(example => {
+    const foreground = styles.getPropertyValue("--color-" + example.dataset.contrastFg).trim();
+    const background = styles.getPropertyValue("--color-" + example.dataset.contrastBg).trim();
+    const ratio = calculateContrast(foreground, background);
+    const { label, level } = evaluateWcag(ratio);
+    const result = example.querySelector("[data-contrast-result]");
+    result.textContent = ratio.toFixed(2) + ":1 · " + label;
+    result.dataset.contrastLevel = level;
 
-    card.style.backgroundColor = bg;
-    card.style.color = fg;
-
-    const ratio = calculateContrast(bg, fg);
-    const evaluation = evaluateWcag(ratio);
-
-    const ratioEl = card.querySelector(".contrast-ratio-val");
-    const badgeEl = card.querySelector(".contrast-badge-pill");
-    const descEl = card.querySelector(".contrast-desc");
-
-    if (ratioEl) ratioEl.textContent = `${ratio.toFixed(2)} : 1`;
-    if (badgeEl) {
-      badgeEl.textContent = evaluation.status;
-      badgeEl.className = `contrast-badge-pill ${evaluation.class}`;
+    const specimen = example.querySelector("[data-contrast-specimen]");
+    if (specimen) {
+      specimen.style.color = foreground;
+      specimen.style.backgroundColor = background;
     }
-    if (descEl) descEl.textContent = evaluation.desc;
   });
 }

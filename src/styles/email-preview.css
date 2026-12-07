@@ -17,7 +17,7 @@
 }
 
 .email-viewport-stage.dark-mode-sim iframe {
-  filter: invert(0.9) hue-rotate(180deg);
+  color-scheme: dark;
 }
 
 .email-frame-wrapper {
@@ -43,24 +43,11 @@
 }
 
 .email-iframe {
+  color-scheme: light;
   width: 100%;
   height: 680px;
   border: none;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   background: #FFFFFF;
-}
-
-/* Source Code View Box */
-.code-view-container {
-  background: #0F172A;
-  color: #F8FAFC;
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
-  overflow-x: auto;
-  max-height: 600px;
-  white-space: pre-wrap;
-  word-break: break-all;
 }
