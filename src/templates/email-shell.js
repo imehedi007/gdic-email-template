@@ -68,7 +68,7 @@ export function buildEmailButton(href, label, { accent = false } = {}) {
  * Shared Outlook-Compatible HTML Email Container Shell
  * Enforces 600px table layout, bulletproof typography, inline styles, and corporate footer.
  */
-export function buildEmailShell({ preheaderText = "", headerTitle = "", headerBadge = "", bodyHtml = "" }) {
+export function buildEmailShell({ preheaderText = "", headerTitle = "", headerBadge = "", bodyHtml = "", extraStyles = "" }) {
   const localLogo = "./assets/logo2.png";
   const logoSrc = globalThis.location?.protocol === "https:"
     ? new URL(localLogo, globalThis.location.href).href
@@ -111,6 +111,7 @@ export function buildEmailShell({ preheaderText = "", headerTitle = "", headerBa
     ${darkModeStyles("[data-ogsc] ")}
     ${darkModeStyles("[data-ogsb] ")}
   </style>
+  ${extraStyles ? `<style type="text/css">${extraStyles}</style>` : ""}
 </head>
 <body style="margin: 0; padding: 0; background-color: #EBF3FA; color: #001D3D; font-family: ${EMAIL_FONT_FAMILY};">
 
@@ -162,7 +163,7 @@ export function buildEmailShell({ preheaderText = "", headerTitle = "", headerBa
 
           <!-- Corporate Footer Bar -->
           <tr>
-            <td align="center" bgcolor="#EBF3FA" style="background-color: #EBF3FA; padding: 24px 20px; border-top: 1px solid #B9D5F0; font-size: 12px; color: #0A3B74; line-height: 1.6;">
+            <td align="center" class="email-footer" bgcolor="#EBF3FA" style="background-color: #EBF3FA; padding: 24px 20px; border-top: 1px solid #B9D5F0; font-size: 12px; color: #0A3B74; line-height: 1.6;">
               <table border="0" cellpadding="0" cellspacing="0" width="100%">
                 <tr>
                   <td align="center" style="font-family: ${EMAIL_FONT_FAMILY}; font-size: 12px; color: #0A3B74; line-height: 1.5;">

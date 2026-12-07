@@ -1,5 +1,6 @@
 import { TEMPLATES_CATALOG } from '../data/templates-data.js';
 import { initEmailSubjectCopy, renderEmailSubject } from './email-subject.js';
+import { initPremiumCalculator, renderPremiumCalculator } from './premium-calculator.js';
 
 const galleryFilters = [
   ["all", "All Templates"],
@@ -14,15 +15,17 @@ export function renderTemplateGallery(category = "all", onCategoryChange) {
   if (!container) return;
 
   container.innerHTML = `
-    <section class="gallery-hero">
+    <section class="gallery-hero gallery-hero--calculator">
       <div class="container">
-        <h1 class="gallery-title">Email <span>&amp;</span> SMS Templates</h1>
-        <p class="gallery-subtitle">Preview Green Delta Insurance PLC messages for account security, registration, payments, and policy updates.</p>
+        <h1 class="gallery-title">Email <span>&amp;</span> SMS Template with Premium Calculator</h1>
+        <p class="gallery-subtitle">Estimate insurance premiums and preview Green Delta Insurance PLC’s customer messages.</p>
       </div>
     </section>
 
-    <!-- Gallery Content Container -->
-    <div class="container">
+    ${renderPremiumCalculator()}
+
+    <section class="container template-gallery" aria-labelledby="template-gallery-title">
+      <h2 id="template-gallery-title" class="template-gallery-title">Email &amp; SMS Templates</h2>
       
       <!-- Filter Bar -->
       <div class="filter-bar">
@@ -44,7 +47,7 @@ export function renderTemplateGallery(category = "all", onCategoryChange) {
       </div>
       <div class="gallery-copy-status" role="status"></div>
 
-    </div>
+    </section>
   `;
 
   // Attach filter event listeners
@@ -92,6 +95,7 @@ export function renderTemplateGallery(category = "all", onCategoryChange) {
   }
 
   initEmailSubjectCopy(grid, copyStatus);
+  initPremiumCalculator(container.querySelector(".premium-calculator"));
 }
 
 function renderGalleryCards(catalog) {

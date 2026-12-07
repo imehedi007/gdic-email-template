@@ -24,6 +24,20 @@
   max-width: 64ch;
 }
 
+.gallery-hero--calculator {
+  padding-bottom: calc(clamp(var(--space-8), 5vw, var(--space-12)) + 24px);
+}
+
+.template-gallery {
+  margin-top: clamp(var(--space-8), 5vw, var(--space-12));
+}
+
+.template-gallery-title {
+  color: var(--color-blue-dark);
+  font-size: clamp(var(--font-size-2xl), 3vw, var(--font-size-3xl));
+  line-height: var(--lh-snug);
+}
+
 /* Category Filter Bar */
 .filter-bar {
   display: flex;
@@ -31,7 +45,7 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-4);
-  margin: var(--space-8) 0 var(--space-6);
+  margin: var(--space-4) 0 var(--space-6);
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--color-slate-200);
 }
