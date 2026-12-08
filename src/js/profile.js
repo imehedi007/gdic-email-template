@@ -267,7 +267,6 @@ function renderAvatar(photo) {
 function coreGroup(group, profile) {
   return `<fieldset class="profile-core-card" data-core-group="${group.id}">
     <legend>${group.title}</legend>
-    <p class="profile-group-completion" data-group-completion>${groupPoints(group, profile) * 4}% completed</p>
     ${group.id === 'personal' ? renderAvatar(profile.avatar) : ''}
     ${group.alternative ? '<p class="profile-small">Enter a sample NID (10–17 digits) or passport (6–16 letters or digits).</p>' : ''}
     <div class="profile-input-grid">${group.fields.filter(field => field.type !== 'avatar')
@@ -403,11 +402,6 @@ async function avatarThumbnail(file) {
   }
 }
 
-function refreshCoreProgress(root, core, group, profile) {
-  core.querySelector('[data-group-completion]').textContent = groupPoints(group, profile) * 4 + '% completed';
-  updateProfileIndicator(root, profile);
-}
-
 function initAvatar(root, page, profile) {
   const input = page.querySelector('[data-avatar-input]');
   const choose = page.querySelector('[data-avatar-choose]');
@@ -415,8 +409,6 @@ function initAvatar(root, page, profile) {
   const preview = page.querySelector('[data-avatar-image]');
   const fallback = page.querySelector('[data-avatar-fallback]');
   const status = page.querySelector('[data-avatar-status]');
-  const core = input.closest('[data-core-group]');
-  const group = coreGroups.find(item => item.id === core.dataset.coreGroup);
 
   function showPhoto() {
     preview.hidden = !profile.avatar;
@@ -434,7 +426,7 @@ function initAvatar(root, page, profile) {
     input.value = '';
     writeProfile(profile);
     showPhoto();
-    refreshCoreProgress(root, core, group, profile);
+    updateProfileIndicator(root, profile);
     status.textContent = 'Profile picture removed.';
     choose.focus();
   });
@@ -463,7 +455,7 @@ function initAvatar(root, page, profile) {
       return;
     }
     showPhoto();
-    refreshCoreProgress(root, core, group, profile);
+    updateProfileIndicator(root, profile);
     status.textContent = 'Profile picture saved for this demo session.';
   });
 }
@@ -500,7 +492,7 @@ export function initProfile(root) {
       const group = coreGroups.find(item => item.id === core.dataset.coreGroup);
       definition = group.fields.find(item => item.id === field);
       profile.core[field] = event.target.value;
-      refreshCoreProgress(root, core, group, profile);
+      updateProfileIndicator(root, profile);
     } else {
       const { group, record, entry } = productContext(event.target);
       definition = group.fields.find(item => item.id === field);

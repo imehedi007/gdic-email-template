@@ -71,7 +71,7 @@ const sections = [
         <li>In the purchase journey, let customers select a saved record for the relevant product, prefill matching fields, and review or edit them before submitting. The hosted demo covers the profile editor and saved records. Checkout prefill is part of the implementation handoff.</li>
       </ol>
       <h3>How completion is calculated</h3>
-      <p>Add the percentage points for valid inputs across the four sections. Each section contributes up to 25 points toward the overall 100%. A valid NID or a valid passport fills the identity section once. For a section’s own displayed percentage, divide its earned points by 25 and multiply by 100. For example, a valid email alone shows 40% in Contact information and adds 10 points to the overall ring.</p>
+      <p>Add the percentage points for valid inputs across the four sections. Each section contributes up to 25 points toward the overall 100%. A valid NID or a valid passport fills the identity section once. For example, entering a valid email adds 10 percentage points to the overall ring.</p>
       <div class="docs-table-scroll" role="region" aria-label="Profile completion weights" tabindex="0">
         <table class="docs-table">
           <thead><tr><th scope="col">Section</th><th scope="col">Fields and contribution to the overall percentage</th></tr></thead>

@@ -150,13 +150,6 @@
   font-weight: 700;
 }
 
-.profile-group-completion {
-  margin-bottom: 8px;
-  color: var(--color-blue-primary);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 .profile-avatar {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
