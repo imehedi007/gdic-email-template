@@ -16,7 +16,7 @@ export function parseRoute() {
     return { view: "brand", id: null, type: null };
   }
 
-  const dashboardMatch = cleanHash.match(/^\/dashboard(?:\/(profile|policies|renewals|settings|registration-preview))?$/);
+  const dashboardMatch = cleanHash.match(/^\/dashboard(?:\/(profile|policies|renewals|settings|register|registration-preview))?$/);
   if (dashboardMatch) return { view: "dashboard", section: dashboardMatch[1] };
 
   const documentationMatch = cleanHash.match(/^\/documentation(?:\/([a-z-]+))?$/);

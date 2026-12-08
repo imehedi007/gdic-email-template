@@ -1,7 +1,8 @@
 import '../styles/dashboard.css';
 import { initPolicyRecords, renderPolicyRecords } from './policy-records.js';
-import { clearProfile, initProfile, initProfileIndicator, renderProfile, renderProfileIndicator } from './profile.js';
+import { clearProfile, initProfile, initProfileIndicator, renderProfile, renderProfileIndicator, seedRegisteredProfile } from './profile.js';
 import { clearRenewals, getDemoRenewals, initRenewals, renderRenewalCheckout } from './renewals.js';
+import { authenticateDemoRegistration, initPasswordVisibility, initRegistration, renderRegistrationForm } from './registration.js';
 
 const route = '#/dashboard';
 const sessionKey = 'gdic-demo-dashboard';
@@ -44,30 +45,41 @@ function dashboardLink(section) {
   return section === 'overview' ? route : route + '/' + section;
 }
 
+function isRegistration(section) {
+  return section === 'register' || section === 'registration-preview';
+}
+
 function renderAccess(root, section) {
-  const registration = section === 'registration-preview';
+  const registration = isRegistration(section);
+  const art = `<img class="customer-access-art" src="./assets/${registration ? 'registration' : 'login'}.png"
+    width="1254" height="1254" alt="">`;
+  function enterDashboard(profile) {
+    if (profile) seedRegisteredProfile(profile);
+    sessionStorage.setItem(sessionKey, 'active');
+    if (registration) window.history.replaceState(window.history.state, '', route);
+    renderDashboard(root, registration ? 'overview' : section);
+    window.scrollTo(0, 0);
+    root.querySelector('h1').focus();
+  }
+
   root.innerHTML = `
-    <section class="customer-access container" aria-labelledby="customer-page-title">
+    <section class="customer-access container${registration ? ' customer-access-registration' : ''}" aria-labelledby="customer-page-title">
       <div class="customer-access-card">
         <div class="customer-signin">
           <img class="customer-signin-logo" src="${logo}" alt="Green Delta Insurance PLC" width="196" height="55">
-          ${registration ? `
-            <h1 id="customer-page-title" tabindex="-1">Registration preview</h1>
-            <p class="customer-muted">Account registration is preview-only. Sign in with the demo account to explore the dashboard.</p>
-            <a class="customer-button" href="${route}">Go to demo sign-in</a>
-          ` : `
+          ${registration ? renderRegistrationForm(route) : `
             <h1 id="customer-page-title" tabindex="-1">Sign in to your dashboard</h1>
             <p class="customer-muted">View your policies, check upcoming renewals, and manage reminder preferences.</p>
             <form class="customer-login-form" autocomplete="off">
               <label class="customer-control">
-                <span>Username</span>
+                <span>Username or email</span>
                 <input name="username" type="text" required autocapitalize="none" spellcheck="false">
               </label>
               <div class="customer-control">
                 <label for="customer-password">Password</label>
                 <div class="customer-password">
                   <input id="customer-password" name="password" type="password" required>
-                  <button type="button" class="customer-password-toggle" aria-controls="customer-password">Show</button>
+                  <button type="button" class="customer-password-toggle" aria-controls="customer-password" aria-label="Show password">Show</button>
                 </div>
               </div>
               <p class="customer-form-error" role="alert" hidden></p>
@@ -77,47 +89,57 @@ function renderAccess(root, section) {
               <div><strong>Demo credentials</strong><p><code>admin</code> / <code>admin</code></p></div>
               <button type="button" class="customer-text-button" data-fill-demo>Fill demo credentials</button>
             </div>
-            <a class="customer-inline-link" href="${dashboardLink('registration-preview')}">View registration preview</a>
+            <a class="customer-inline-link" href="${dashboardLink('register')}">Create a demo account</a>
           `}
         </div>
-        <img class="customer-access-art" src="./assets/${registration ? 'registration' : 'login'}.png"
-          width="1254" height="1254" alt="">
+        ${registration ? `<div class="customer-registration-art">${art}</div>` : art}
       </div>
     </section>`;
 
-  if (registration) return;
+  if (registration) {
+    initRegistration(root, enterDashboard);
+    return;
+  }
 
   const form = root.querySelector('.customer-login-form');
   const password = form.elements.password;
   const error = form.querySelector('[role="alert"]');
-  const toggle = form.querySelector('.customer-password-toggle');
-
-  toggle.addEventListener('click', () => {
-    const hidden = password.type === 'password';
-    password.type = hidden ? 'text' : 'password';
-    toggle.textContent = hidden ? 'Hide' : 'Show';
-    toggle.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
-  });
-  toggle.setAttribute('aria-label', 'Show password');
+  const submit = form.querySelector('[type="submit"]');
+  initPasswordVisibility(form);
 
   root.querySelector('[data-fill-demo]').addEventListener('click', () => {
     form.elements.username.value = 'admin';
     password.value = 'admin';
     error.hidden = true;
-    form.querySelector('[type="submit"]').focus();
+    submit.focus();
   });
   form.addEventListener('input', () => { error.hidden = true; });
 
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (form.elements.username.value.trim() !== 'admin' || password.value !== 'admin') {
-      error.hidden = false;
-      error.textContent = 'Use admin for both the demo username and password.';
+    if (submit.disabled) return;
+    const login = form.elements.username.value.trim();
+    const secret = password.value;
+    if (login === 'admin' && secret === 'admin') {
+      enterDashboard();
       return;
     }
-    sessionStorage.setItem(sessionKey, 'active');
-    renderDashboard(root, section);
-    root.querySelector('h1').focus();
+    submit.disabled = true;
+    try {
+      const profile = await authenticateDemoRegistration(login, secret);
+      if (!form.isConnected) return;
+      if (profile) {
+        enterDashboard(profile);
+        return;
+      }
+      error.hidden = false;
+      error.textContent = 'Enter your demo email and password, or use admin for both fields.';
+    } catch {
+      error.hidden = false;
+      error.textContent = 'This browser tab could not sign in to the demo account.';
+    } finally {
+      submit.disabled = false;
+    }
   });
 }
 
@@ -195,9 +217,13 @@ function initSettings(root) {
 }
 
 export function renderDashboard(root, section = 'overview') {
-  if (section === 'registration-preview' || sessionStorage.getItem(sessionKey) !== 'active') {
+  if (sessionStorage.getItem(sessionKey) !== 'active') {
     renderAccess(root, section);
     return;
+  }
+  if (isRegistration(section)) {
+    window.history.replaceState(window.history.state, '', route);
+    section = 'overview';
   }
 
   const upcoming = policies.filter(({ days }) => days >= 0 && days <= 30).sort((a, b) => a.days - b.days);
@@ -221,10 +247,12 @@ export function renderDashboard(root, section = 'overview') {
       </div>
       <button type="button" class="customer-signout">Sign out</button>
     </header>
-    <nav class="customer-dashboard-nav" aria-label="Dashboard sections">
-      ${sections.map(([id, name]) => `<a href="${dashboardLink(id)}" ${id === section ? 'aria-current="page"' : ''}>${name}</a>`).join('')}
-    </nav>
-    ${renderProfileIndicator()}
+    <div class="customer-dashboard-toolbar">
+      <nav class="customer-dashboard-nav" aria-label="Dashboard sections">
+        ${sections.map(([id, name]) => `<a href="${dashboardLink(id)}" ${id === section ? 'aria-current="page"' : ''}>${name}</a>`).join('')}
+      </nav>
+      ${renderProfileIndicator()}
+    </div>
     ${section === 'overview' ? `
       <dl class="customer-dashboard-metrics">
         <div><dt>Purchased policies</dt><dd>${policies.length}</dd></div>

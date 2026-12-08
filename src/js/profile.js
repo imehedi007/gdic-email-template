@@ -3,6 +3,7 @@ import '../styles/profile.css';
 const profileKey = 'gdic-demo-profile';
 const photos = new Map();
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const maxImageBytes = 5 * 1024 * 1024;
 const oneOf = (...options) => ({ type: 'select', options });
 const nameIsValid = value => /\p{L}/u.test(value);
 let pendingProfileField;
@@ -11,8 +12,9 @@ const coreGroups = [
   { id: 'personal', title: 'Personal details', fields: [
     { id: 'firstName', label: 'First name', points: 5, validate: nameIsValid },
     { id: 'lastName', label: 'Last name', points: 5, validate: nameIsValid },
-    { id: 'birthDate', label: 'Date of birth', type: 'date', points: 10 },
-    { id: 'gender', label: 'Gender', points: 5, ...oneOf('Female', 'Male', 'Other', 'Prefer not to say') }
+    { id: 'birthDate', label: 'Date of birth', type: 'date', points: 5 },
+    { id: 'gender', label: 'Gender', points: 5, ...oneOf('Female', 'Male', 'Other', 'Prefer not to say') },
+    { id: 'avatar', label: 'Profile picture', type: 'avatar', points: 5 }
   ] },
   { id: 'contact', title: 'Contact information', fields: [
     { id: 'email', label: 'Email address', type: 'email', points: 10 },
@@ -91,6 +93,10 @@ function writeProfile(profile) {
   sessionStorage.setItem(profileKey, JSON.stringify(profile));
 }
 
+export function seedRegisteredProfile(core) {
+  writeProfile({ core, records: {} });
+}
+
 export function clearProfile() {
   sessionStorage.removeItem(profileKey);
   for (const url of photos.values()) URL.revokeObjectURL(url);
@@ -121,13 +127,17 @@ function valid(field, raw) {
   return true;
 }
 
-function groupPoints(group, values) {
-  const scores = group.fields.map(field => valid(field, values[field.id]) ? field.points : 0);
+function hasCoreField(field, profile) {
+  return field.type === 'avatar' ? Boolean(profile.avatar) : valid(field, profile.core[field.id]);
+}
+
+function groupPoints(group, profile) {
+  const scores = group.fields.map(field => hasCoreField(field, profile) ? field.points : 0);
   return group.alternative ? Math.max(...scores) : scores.reduce((sum, points) => sum + points, 0);
 }
 
-function profilePoints(values) {
-  return coreGroups.reduce((total, group) => total + groupPoints(group, values), 0);
+function profilePoints(profile) {
+  return coreGroups.reduce((total, group) => total + groupPoints(group, profile), 0);
 }
 
 function recordPoints(group, entry) {
@@ -141,9 +151,9 @@ function progress(value, label) {
   return `<progress value="${value}" max="100" aria-label="${label}">${value}%</progress>`;
 }
 
-function missingFields(core) {
+function missingFields(profile) {
   return coreGroups.flatMap(group => {
-    const missing = group.fields.filter(field => !valid(field, core[field.id]));
+    const missing = group.fields.filter(field => !hasCoreField(field, profile));
     if (group.alternative) {
       return missing.length === group.fields.length
         ? [{ group: group.id, field: missing[0].id, label: 'NID or passport' }]
@@ -156,10 +166,10 @@ function missingFields(core) {
   });
 }
 
-function updateProfileIndicator(root, core) {
+function updateProfileIndicator(root, profile) {
   const indicator = root.querySelector('.profile-completion-dock');
-  const value = profilePoints(core);
-  const missing = missingFields(core);
+  const value = profilePoints(profile);
+  const missing = missingFields(profile);
   const ring = indicator.querySelector('.profile-completion-ring');
   ring.style.setProperty('--profile-completion', value + '%');
   ring.dataset.complete = String(value === 100);
@@ -198,10 +208,10 @@ function focusProfileField(root, next) {
 }
 
 export function initProfileIndicator(root) {
-  updateProfileIndicator(root, readProfile().core);
+  updateProfileIndicator(root, readProfile());
   root.querySelector('[data-profile-next]').addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const next = missingFields(readProfile().core)[0];
+    const next = missingFields(readProfile())[0];
     if (!next) return;
     if (root.querySelector('.customer-profile')) {
       event.preventDefault();
@@ -235,12 +245,33 @@ function profileField(field, value) {
   </label>`;
 }
 
-function coreGroup(group, values) {
+function renderAvatar(photo) {
+  return `<div class="profile-avatar">
+    <div class="profile-avatar-image">
+      <img data-avatar-image alt="Profile photo preview" hidden>
+      <span data-avatar-fallback aria-hidden="true">GD</span>
+    </div>
+    <div class="profile-avatar-content">
+      <strong>Profile picture</strong>
+      <p class="profile-small">JPG, PNG or WebP, up to 5 MB.</p>
+      <input type="file" data-avatar-input accept="image/png,image/jpeg,image/webp" aria-label="Profile picture" hidden>
+      <div class="profile-avatar-actions">
+        <button type="button" class="profile-add" data-avatar-choose data-profile-field="avatar">${photo ? 'Change photo' : 'Upload photo'}</button>
+        <button type="button" class="customer-text-button" data-avatar-remove ${photo ? '' : 'hidden'}>Remove photo</button>
+      </div>
+      <p class="profile-small" data-avatar-status role="status"></p>
+    </div>
+  </div>`;
+}
+
+function coreGroup(group, profile) {
   return `<fieldset class="profile-core-card" data-core-group="${group.id}">
     <legend>${group.title}</legend>
-    <p class="profile-group-completion" data-group-completion>${groupPoints(group, values) * 4}% completed</p>
+    <p class="profile-group-completion" data-group-completion>${groupPoints(group, profile) * 4}% completed</p>
+    ${group.id === 'personal' ? renderAvatar(profile.avatar) : ''}
     ${group.alternative ? '<p class="profile-small">Enter a sample NID (10–17 digits) or passport (6–16 letters or digits).</p>' : ''}
-    <div class="profile-input-grid">${group.fields.map(field => profileField(field, values[field.id])).join('')}</div>
+    <div class="profile-input-grid">${group.fields.filter(field => field.type !== 'avatar')
+      .map(field => profileField(field, profile.core[field.id])).join('')}</div>
   </fieldset>`;
 }
 
@@ -249,7 +280,7 @@ function renderMilestones() {
     <summary>How the score is calculated</summary>
     <p>Each of the four sections makes up one quarter of your profile. Valid fields contribute to the overall percentage. You can complete the sections in any order.</p>
     <ol>
-      <li><strong>25% completed</strong> Fill in Personal details. First name 5%, last name 5%, date of birth 10%, and gender 5%.</li>
+      <li><strong>25% completed</strong> Fill in Personal details. First name, last name, date of birth, gender and profile picture each contribute 5%.</li>
       <li><strong>50% completed</strong> Add Contact information. Email 10%, phone 10%, and address 5%.</li>
       <li><strong>75% completed</strong> Add a valid NID or passport. Either one completes the 25% Identity section.</li>
       <li><strong>100% completed</strong> Add Nominee information. Name 10%, relationship 10%, and date of birth 5%.</li>
@@ -309,10 +340,11 @@ function renderProduct(group, entries) {
 }
 
 export function renderProfile() {
-  const { core, records } = readProfile();
+  const profile = readProfile();
+  const { records } = profile;
   return `<div class="customer-profile">
     <p class="profile-small">Use sample information. Changes are saved in this browser tab for the demo session.</p>
-    <div class="profile-core-grid">${coreGroups.map(group => coreGroup(group, core)).join('')}</div>
+    <div class="profile-core-grid">${coreGroups.map(group => coreGroup(group, profile)).join('')}</div>
     ${renderMilestones()}
     <section class="profile-products" aria-labelledby="profile-products-title">
       <div class="profile-products-heading">
@@ -351,9 +383,95 @@ function updatePhoto(record, url, message) {
   record.querySelector('[data-photo-status]').textContent = message;
 }
 
+async function avatarThumbnail(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const size = Math.min(image.naturalWidth, image.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = Math.min(size, 256);
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, (image.naturalWidth - size) / 2, (image.naturalHeight - size) / 2,
+      size, size, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function refreshCoreProgress(root, core, group, profile) {
+  core.querySelector('[data-group-completion]').textContent = groupPoints(group, profile) * 4 + '% completed';
+  updateProfileIndicator(root, profile);
+}
+
+function initAvatar(root, page, profile) {
+  const input = page.querySelector('[data-avatar-input]');
+  const choose = page.querySelector('[data-avatar-choose]');
+  const remove = page.querySelector('[data-avatar-remove]');
+  const preview = page.querySelector('[data-avatar-image]');
+  const fallback = page.querySelector('[data-avatar-fallback]');
+  const status = page.querySelector('[data-avatar-status]');
+  const core = input.closest('[data-core-group]');
+  const group = coreGroups.find(item => item.id === core.dataset.coreGroup);
+
+  function showPhoto() {
+    preview.hidden = !profile.avatar;
+    fallback.hidden = Boolean(profile.avatar);
+    if (profile.avatar) preview.src = profile.avatar;
+    else preview.removeAttribute('src');
+    choose.textContent = profile.avatar ? 'Change photo' : 'Upload photo';
+    remove.hidden = !profile.avatar;
+  }
+
+  showPhoto();
+  choose.addEventListener('click', () => input.click());
+  remove.addEventListener('click', () => {
+    delete profile.avatar;
+    input.value = '';
+    writeProfile(profile);
+    showPhoto();
+    refreshCoreProgress(root, core, group, profile);
+    status.textContent = 'Profile picture removed.';
+    choose.focus();
+  });
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file) return;
+    if (!imageTypes.includes(file.type) || file.size > maxImageBytes) {
+      status.textContent = 'Choose a JPG, PNG or WebP image up to 5 MB.';
+      input.value = '';
+      return;
+    }
+    const thumbnail = await avatarThumbnail(file).catch(() => null);
+    if (!input.isConnected || input.files[0] !== file) return;
+    input.value = '';
+    if (!thumbnail) {
+      status.textContent = 'This image could not be opened. Choose another file.';
+      return;
+    }
+    const previous = profile.avatar;
+    profile.avatar = thumbnail;
+    try {
+      writeProfile(profile);
+    } catch {
+      profile.avatar = previous;
+      status.textContent = 'This browser tab could not save the profile picture.';
+      return;
+    }
+    showPhoto();
+    refreshCoreProgress(root, core, group, profile);
+    status.textContent = 'Profile picture saved for this demo session.';
+  });
+}
+
 export function initProfile(root) {
   const page = root.querySelector('.customer-profile');
   const profile = readProfile();
+  initAvatar(root, page, profile);
   const productButtons = [...page.querySelectorAll('[data-profile-product]')];
   const editor = page.querySelector('.profile-product-editor');
   if (pendingProfileField) {
@@ -382,8 +500,7 @@ export function initProfile(root) {
       const group = coreGroups.find(item => item.id === core.dataset.coreGroup);
       definition = group.fields.find(item => item.id === field);
       profile.core[field] = event.target.value;
-      core.querySelector('[data-group-completion]').textContent = groupPoints(group, profile.core) * 4 + '% completed';
-      updateProfileIndicator(root, profile.core);
+      refreshCoreProgress(root, core, group, profile);
     } else {
       const { group, record, entry } = productContext(event.target);
       definition = group.fields.find(item => item.id === field);
@@ -439,7 +556,7 @@ export function initProfile(root) {
     const file = input.files[0];
     if (!file) return;
     const { group, record, entry } = productContext(input);
-    if (!imageTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+    if (!imageTypes.includes(file.type) || file.size > maxImageBytes) {
       input.value = '';
       updatePhoto(record, photos.get(entry.id), 'Choose a JPG, PNG or WebP image up to 5 MB.');
       return;

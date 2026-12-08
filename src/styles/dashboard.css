@@ -188,6 +188,10 @@
   flex-shrink: 0;
 }
 
+.customer-dashboard-toolbar {
+  display: contents;
+}
+
 .customer-dashboard-nav {
   display: flex;
   flex-wrap: wrap;

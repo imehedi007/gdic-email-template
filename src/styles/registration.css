@@ -1,0 +1,95 @@
+.customer-access-registration .customer-access-card {
+  max-width: 1200px;
+}
+
+.customer-access-registration .customer-signin {
+  padding: clamp(20px, 3vw, 40px);
+}
+
+.customer-registration-art {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  background: linear-gradient(155deg, var(--color-blue-primary), var(--color-blue-dark));
+}
+
+.customer-access-registration .customer-access-art {
+  align-self: center;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.registration-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.registration-wide {
+  grid-column: 1 / -1;
+}
+
+.registration-required {
+  color: var(--color-danger-text);
+}
+
+.registration-hint {
+  color: var(--color-slate-600);
+  font-weight: 400;
+}
+
+.registration-verification {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 14px 14px;
+  border: 1px solid var(--color-blue-border);
+  border-radius: 10px;
+  background: var(--color-blue-subtle);
+}
+
+.registration-verification legend {
+  padding-inline: 5px;
+  font-weight: 700;
+}
+
+.registration-code-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.registration-code-row output {
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: var(--color-yellow-light);
+  color: var(--color-blue-dark);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: .24em;
+}
+
+.registration-code-row button {
+  min-height: 44px;
+}
+
+.registration-login {
+  margin-top: 18px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .customer-access-registration .customer-access-card {
+    max-width: 620px;
+  }
+}
+
+@media (max-width: 500px) {
+  .registration-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
