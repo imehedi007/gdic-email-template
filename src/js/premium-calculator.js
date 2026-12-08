@@ -77,7 +77,22 @@ function renderFields(id) {
   switch (id) {
     case 'travel':
       return [
-        select('travel-country', 'Destination', [['', 'Loading destinations…']], 'disabled required'),
+        `<div class="premium-calculator-field travel-destinations">
+          <span id="travel-destinations-label">Destinations</span>
+          <p data-destination-status role="status">Loading destinations…</p>
+          <details data-destination-picker hidden>
+            <summary aria-labelledby="travel-destinations-label travel-destinations-count">
+              <span id="travel-destinations-count">Select destinations</span>
+            </summary>
+            <div class="travel-destination-menu">
+              <label for="travel-country-search">Search countries</label>
+              <input id="travel-country-search" type="search" placeholder="Search by country name" autocomplete="off">
+              <div class="travel-destination-list" role="group" aria-label="Destination countries"></div>
+              <p data-destination-empty role="status" hidden>No matching countries.</p>
+            </div>
+          </details>
+          <ul class="travel-selected-countries" aria-label="Selected destinations" hidden></ul>
+        </div>`,
         input('travel-date', 'Departure date', 'date', `min="${today}" value="${today}" required`),
         ageRange('travel-age', 1, 99),
         range('travel-period', 'Coverage period', 0, travelPeriods.length - 1, 0, '14 days')
@@ -142,6 +157,12 @@ export function renderPremiumCalculator() {
         ${products.map(({ id, name }, index) => `<button type="button" data-premium-product="${id}"
           aria-controls="premium-panel-${id}" aria-pressed="${index === 0}">${name}</button>`).join('')}
       </div>
+      <div class="premium-calculator-field premium-calculator-product-picker">
+        <label for="premium-product-select">Insurance product</label>
+        <select id="premium-product-select">
+          ${products.map(({ id, name }) => `<option value="${id}">${name}</option>`).join('')}
+        </select>
+      </div>
       ${products.map((product, index) => `
         <form class="premium-calculator-panel" id="premium-panel-${product.id}" aria-label="${product.name}" ${index ? 'hidden' : ''}>
           <div>
@@ -185,6 +206,81 @@ function setResult(form, note, total, components = {}) {
     breakdown.append(row);
   }
   breakdown.hidden = !breakdown.childElementCount;
+}
+
+function initTravelDestinations(form) {
+  const picker = form.querySelector('[data-destination-picker]');
+  const status = form.querySelector('[data-destination-status]');
+  const summary = picker.querySelector('summary');
+  const count = summary.querySelector('span');
+  const search = picker.querySelector('input');
+  const list = picker.querySelector('.travel-destination-list');
+  const empty = picker.querySelector('[data-destination-empty]');
+  const selected = form.querySelector('.travel-selected-countries');
+  const aliases = { USA: 'United States', 'United Kingdom': 'UK', 'United Arab Emirates': 'UAE' };
+  const normalize = name => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+  search.addEventListener('keydown', event => {
+    if (event.key === 'Enter') event.preventDefault();
+  });
+  search.addEventListener('input', () => {
+    const query = normalize(search.value.trim());
+    let matches = 0;
+    for (const option of list.children) {
+      option.hidden = !option.dataset.search.includes(query);
+      if (!option.hidden) matches++;
+    }
+    empty.hidden = matches > 0;
+    list.scrollTop = 0;
+  });
+
+  list.addEventListener('input', () => {
+    const checked = [...list.querySelectorAll('input:checked')];
+    count.textContent = checked.length
+      ? checked.length + (checked.length === 1 ? ' country selected' : ' countries selected')
+      : 'Select destinations';
+    selected.replaceChildren(...checked.map(checkbox => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      const name = checkbox.parentElement.textContent;
+      button.type = 'button';
+      button.textContent = name + ' ×';
+      button.setAttribute('aria-label', 'Remove ' + name);
+      button.addEventListener('click', () => {
+        (picker.open ? search : summary).focus();
+        checkbox.click();
+      });
+      item.append(button);
+      return item;
+    }));
+    selected.hidden = !checked.length;
+  });
+
+  return {
+    setOptions(rows) {
+      list.replaceChildren(...rows.map(({ id, name }) => {
+        const label = document.createElement('label');
+        label.dataset.search = normalize(name + ' ' + (Object.hasOwn(aliases, name) ? aliases[name] : ''));
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.name = 'travel-country';
+        checkbox.value = id;
+        label.append(checkbox, document.createTextNode(name));
+        return label;
+      }));
+      status.hidden = true;
+      picker.hidden = false;
+    },
+    setError(message) {
+      status.textContent = message;
+    },
+    requireSelection() {
+      if (list.querySelector('input:checked')) return true;
+      picker.open = true;
+      search.focus();
+      return false;
+    }
+  };
 }
 
 function syncPanel(form, id, changed) {
@@ -238,7 +334,7 @@ async function remoteQuote(id, form) {
   if (id === 'travel') {
     const result = await request('travel-insurance/quotation', [{
       travel_type: 'BNH',
-      countries: [number('travel-country')],
+      countries: fields.getAll('travel-country').map(Number),
       coverage_period: travelPeriods[number('travel-period')],
       departure_date: fields.get('travel-date'),
       date_of_birth: birthDateForAge(number('travel-age'))
@@ -273,11 +369,20 @@ const pendingCopy = {
   nibedita: 'Staging estimate based on plan, coverage and age.'
 };
 
+function travelCountries(data) {
+  const countries = new Map();
+  for (const { id, name } of data) {
+    const label = name.trim();
+    const key = label.toLowerCase();
+    if (key && key !== 'bangladesh' && !countries.has(key)) countries.set(key, { id, name: label });
+  }
+  return [...countries.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 const lookupOptions = {
   travel: {
-    name: 'travel-country', endpoint: 'travel-insurance/countries',
-    prompt: 'Select destination', errorLabel: 'Destinations unavailable',
-    getOptions: data => [...data].sort((a, b) => a.name.localeCompare(b.name))
+    endpoint: 'travel-insurance/countries', errorLabel: 'Destinations unavailable.',
+    getOptions: travelCountries
   },
   motor: {
     name: 'motor-vehicle', endpoint: 'motor-insurance/pre-requisites',
@@ -288,11 +393,21 @@ const lookupOptions = {
 
 export function initPremiumCalculator(calculator) {
   const activate = [];
+  const productSelect = calculator.querySelector('#premium-product-select');
+
+  function selectProduct(id) {
+    productSelect.value = id;
+    activate.forEach((toggle, index) => toggle(products[index].id === id));
+  }
+
+  productSelect.addEventListener('change', () => selectProduct(productSelect.value));
+
   for (const { id, remote } of products) {
     const form = calculator.querySelector('#premium-panel-' + id);
     const button = calculator.querySelector(`[data-premium-product="${id}"]`);
     const quoteButton = form.querySelector('[type="submit"]');
     const lookup = lookupOptions[id];
+    const destinations = id === 'travel' ? initTravelDestinations(form) : null;
     let revision = 0;
     let optionsLoaded = false;
     let loading = false;
@@ -303,19 +418,24 @@ export function initPremiumCalculator(calculator) {
     async function loadOptions() {
       if (!lookup || optionsLoaded || loading) return;
       const { name, endpoint, prompt, errorLabel, getOptions } = lookup;
-      const select = form.elements.namedItem(name);
+      const select = destinations ? null : form.elements.namedItem(name);
       loading = true;
       quoteButton.disabled = true;
       try {
         const rows = getOptions(await request(endpoint));
         if (!rows.length) throw new Error();
-        select.replaceChildren(new Option(prompt, ''), ...rows.map(row => new Option(row.name, row.id)));
-        select.disabled = false;
+        if (destinations) {
+          destinations.setOptions(rows);
+        } else {
+          select.replaceChildren(new Option(prompt, ''), ...rows.map(row => new Option(row.name, row.id)));
+          select.disabled = false;
+        }
         optionsLoaded = true;
         quoteButton.textContent = 'Calculate premium';
         setResult(form, pendingCopy[id]);
       } catch {
-        select.replaceChildren(new Option(errorLabel, ''));
+        if (destinations) destinations.setError(errorLabel);
+        else select.replaceChildren(new Option(errorLabel, ''));
         quoteButton.textContent = 'Retry loading options';
         setResult(form, 'Try again or check pricing on the staging product page.');
       } finally {
@@ -330,9 +450,10 @@ export function initPremiumCalculator(calculator) {
       form.hidden = !selected;
       if (selected) loadOptions();
     });
-    button.addEventListener('click', () => activate.forEach((toggle, index) => toggle(products[index].id === id)));
+    button.addEventListener('click', () => selectProduct(id));
 
     form.addEventListener('input', event => {
+      if (event.target.id === 'travel-country-search') return;
       syncPanel(form, id, event.target);
       if (!remote || loading || (lookup && !optionsLoaded)) return;
       revision += 1;
@@ -350,6 +471,10 @@ export function initPremiumCalculator(calculator) {
       if (!remote) return;
       if (lookup && !optionsLoaded) {
         await loadOptions();
+        return;
+      }
+      if (destinations && !destinations.requireSelection()) {
+        setResult(form, 'Select at least one destination to calculate a premium.');
         return;
       }
       const current = ++revision;
@@ -377,5 +502,5 @@ export function initPremiumCalculator(calculator) {
     });
   }
 
-  activate[0](true);
+  selectProduct(products[0].id);
 }

@@ -69,6 +69,10 @@
   padding: clamp(16px, 3vw, 32px);
 }
 
+.premium-calculator-panel > * {
+  min-width: 0;
+}
+
 .premium-calculator [hidden] {
   display: none;
 }
@@ -96,6 +100,10 @@
   align-content: start;
 }
 
+.premium-calculator-product-picker {
+  display: none;
+}
+
 .premium-calculator-field-wide {
   grid-column: 1 / -1;
 }
@@ -106,7 +114,8 @@
   font-weight: var(--fw-semibold);
 }
 
-.premium-calculator-field :is(select, input:not([type="range"])) {
+.premium-calculator-field :is(select, input:not([type="range"], [type="checkbox"])) {
+  display: block;
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -151,6 +160,83 @@
   margin-bottom: 6px;
   color: var(--color-blue-primary);
   font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.travel-destinations > span {
+  font-weight: var(--fw-semibold);
+}
+
+.premium-calculator .travel-destinations details {
+  padding: 0;
+  border: 1px solid var(--color-slate-500);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+}
+
+.premium-calculator .travel-destinations summary {
+  margin: 0;
+  min-height: 42px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+}
+
+.travel-destination-menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid var(--color-blue-border);
+}
+
+.travel-destination-list {
+  display: grid;
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.travel-destination-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 8px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.travel-destination-list label:is(:hover, :focus-within) {
+  background: var(--color-blue-light);
+}
+
+.travel-destination-list input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-blue-primary);
+}
+
+.travel-selected-countries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+}
+
+.travel-selected-countries li {
+  min-width: 0;
+}
+
+.travel-selected-countries button {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-blue-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-blue-light);
+  color: var(--color-blue-dark);
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -206,8 +292,10 @@
 }
 
 .premium-calculator-breakdown dd {
+  min-width: 0;
   margin: 0;
   text-align: end;
+  overflow-wrap: anywhere;
 }
 
 .premium-calculator-note {
@@ -250,22 +338,43 @@
 }
 
 @media (max-width: 760px) {
+  .premium-calculator-header p,
+  .premium-calculator-products {
+    display: none;
+  }
+
+  .premium-calculator-product-picker {
+    display: grid;
+    margin-inline: clamp(16px, 3vw, 32px);
+  }
+
   .premium-calculator-panel {
     grid-template-columns: minmax(0, 1fr);
   }
-}
 
-@media (max-width: 540px) {
-  .premium-calculator-products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .premium-calculator-field :is(select, input:not([type="range"], [type="checkbox"])) {
+    min-height: 48px;
+    font-size: 1rem;
   }
 
-  .premium-calculator-products button:last-child {
-    grid-column: 1 / -1;
+  .premium-calculator-field input[type="date"]::-webkit-date-and-time-value {
+    text-align: start;
+  }
+
+  .premium-calculator :is(summary, input[type="range"], .travel-selected-countries button, .premium-calculator-checks label, .travel-destination-list label) {
+    min-height: 44px;
+  }
+
+  .premium-calculator summary {
+    padding-block: 10px;
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 560px) {
+  .premium-calculator.container {
+    padding-inline: 12px;
+  }
+
   .premium-calculator-fields {
     grid-template-columns: minmax(0, 1fr);
   }
