@@ -1,0 +1,464 @@
+import '../styles/profile.css';
+
+const profileKey = 'gdic-demo-profile';
+const photos = new Map();
+const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const oneOf = (...options) => ({ type: 'select', options });
+const nameIsValid = value => /\p{L}/u.test(value);
+let pendingProfileField;
+
+const coreGroups = [
+  { id: 'personal', title: 'Personal details', fields: [
+    { id: 'firstName', label: 'First name', points: 5, validate: nameIsValid },
+    { id: 'lastName', label: 'Last name', points: 5, validate: nameIsValid },
+    { id: 'birthDate', label: 'Date of birth', type: 'date', points: 10 },
+    { id: 'gender', label: 'Gender', points: 5, ...oneOf('Female', 'Male', 'Other', 'Prefer not to say') }
+  ] },
+  { id: 'contact', title: 'Contact information', fields: [
+    { id: 'email', label: 'Email address', type: 'email', points: 10 },
+    { id: 'phone', label: 'Contact phone', type: 'tel', points: 10 },
+    { id: 'address', label: 'Present address', type: 'textarea', points: 5 }
+  ] },
+  { id: 'identity', title: 'Identity document', alternative: true, fields: [
+    { id: 'nid', label: 'National ID (NID)', inputmode: 'numeric', pattern: '[0-9]{10,17}', points: 25 },
+    { id: 'passport', label: 'Passport number', pattern: '[A-Za-z0-9]{6,16}', points: 25 }
+  ] },
+  { id: 'nominee', title: 'Nominee information', fields: [
+    { id: 'nomineeName', label: 'Full name', points: 10, validate: nameIsValid },
+    { id: 'nomineeRelation', label: 'Relationship', points: 10, ...oneOf('Spouse', 'Parent', 'Sibling', 'Child', 'Other') },
+    { id: 'nomineeBirth', label: 'Date of birth', type: 'date', points: 5 }
+  ] }
+];
+
+const productGroups = [
+  { id: 'travel', title: 'Travel Insurance', heading: 'Travellers', record: 'Traveller', add: 'Add traveller',
+    note: 'Keep each traveller’s passport and contact details ready.', fields: [
+      { id: 'name', label: 'Full name as shown on passport', validate: nameIsValid },
+      { id: 'birthDate', label: 'Date of birth', type: 'date' },
+      { id: 'passport', label: 'Passport number', pattern: '[A-Za-z0-9]{6,16}' },
+      { id: 'phone', label: 'Contact phone', type: 'tel' }
+    ] },
+  { id: 'motor', title: 'Motor Insurance', heading: 'Vehicles', record: 'Vehicle', add: 'Add vehicle',
+    note: 'Keep the registration and specifications for each vehicle.', fields: [
+    { id: 'registration', label: 'Registration number' },
+    { id: 'model', label: 'Make and model' },
+    { id: 'year', label: 'Model year', type: 'number', min: 1900, max: new Date().getFullYear() + 1 },
+    { id: 'engine', label: 'Engine capacity (cc)', type: 'number', min: 1 }
+  ] },
+  { id: 'ppa', title: 'Peoples Personal Accident', heading: 'Insured people', record: 'Insured person', add: 'Add insured person',
+    note: 'Save the details of each person you may insure.', fields: [
+      { id: 'name', label: 'Full name', validate: nameIsValid },
+      { id: 'birthDate', label: 'Date of birth', type: 'date' },
+      { id: 'relationship', label: 'Relationship to you', ...oneOf('Self', 'Spouse', 'Parent', 'Sibling', 'Child', 'Other') },
+      { id: 'phone', label: 'Contact phone', type: 'tel' }
+    ] },
+  { id: 'nibedita', title: 'Nibedita', heading: 'People to insure', record: 'Insured person', add: 'Add insured person',
+    note: 'Add a woman you want to insure, such as yourself, your sister, wife or mother.', fields: [
+      { id: 'name', label: 'Full name', validate: nameIsValid },
+      { id: 'relationship', label: 'Relationship to you', ...oneOf('Self', 'Sister', 'Wife', 'Mother', 'Daughter', 'Other') },
+      { id: 'birthDate', label: 'Date of birth', type: 'date' },
+      { id: 'phone', label: 'Contact phone', type: 'tel' }
+    ] },
+  { id: 'pet', title: 'Pet Insurance', heading: 'Pets', record: 'Pet', add: 'Add pet',
+    note: 'Keep your cat or dog’s details and photo together.', fields: [
+    { id: 'name', label: 'Pet name', validate: nameIsValid },
+    { id: 'species', label: 'Species', ...oneOf('Cat', 'Dog') },
+    { id: 'age', label: 'Age (years)', type: 'number', min: 0, step: 'any' },
+    { id: 'photo', label: 'Pet photo', type: 'file' }
+  ] }
+];
+
+const dhakaDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+
+function today() {
+  const parts = Object.fromEntries(dhakaDate.formatToParts(new Date()).map(({ type, value }) => [type, value]));
+  return parts.year + '-' + parts.month + '-' + parts.day;
+}
+
+function escapeText(value = '') {
+  const chars = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value).replace(/[&<>"']/g, match => chars[match]);
+}
+
+function readProfile() {
+  const stored = JSON.parse(sessionStorage.getItem(profileKey) || 'null');
+  return stored || { core: {}, records: {} };
+}
+
+function writeProfile(profile) {
+  sessionStorage.setItem(profileKey, JSON.stringify(profile));
+}
+
+export function clearProfile() {
+  sessionStorage.removeItem(profileKey);
+  for (const url of photos.values()) URL.revokeObjectURL(url);
+  photos.clear();
+  pendingProfileField = undefined;
+}
+
+function valid(field, raw) {
+  const value = String(raw ?? '').trim();
+  if (!value) return false;
+  if (field.validate) return field.validate(value);
+  if (field.pattern) return new RegExp('^(?:' + field.pattern + ')$').test(value);
+  if (field.type === 'date') {
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= '1900-01-01' && value <= today() &&
+      !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+  }
+  if (field.type === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  if (field.type === 'tel') {
+    const digits = value.replace(/\D/g, '').length;
+    return /^\+?[0-9][0-9 ()-]*$/.test(value) && digits >= 7 && digits <= 15;
+  }
+  if (field.type === 'select') return field.options.includes(value);
+  if (field.type === 'number') {
+    const number = Number(value);
+    return Number.isFinite(number) && number >= field.min && number <= (field.max ?? Infinity) &&
+      (field.step || Number.isInteger(number));
+  }
+  return true;
+}
+
+function groupPoints(group, values) {
+  const scores = group.fields.map(field => valid(field, values[field.id]) ? field.points : 0);
+  return group.alternative ? Math.max(...scores) : scores.reduce((sum, points) => sum + points, 0);
+}
+
+function profilePoints(values) {
+  return coreGroups.reduce((total, group) => total + groupPoints(group, values), 0);
+}
+
+function recordPoints(group, entry) {
+  const completed = group.fields.filter(field => field.type === 'file'
+    ? photos.has(entry.id)
+    : valid(field, entry.values[field.id]));
+  return completed.length * 100 / group.fields.length;
+}
+
+function progress(value, label) {
+  return `<progress value="${value}" max="100" aria-label="${label}">${value}%</progress>`;
+}
+
+function missingFields(core) {
+  return coreGroups.flatMap(group => {
+    const missing = group.fields.filter(field => !valid(field, core[field.id]));
+    if (group.alternative) {
+      return missing.length === group.fields.length
+        ? [{ group: group.id, field: missing[0].id, label: 'NID or passport' }]
+        : [];
+    }
+    return missing.map(field => ({
+      group: group.id, field: field.id,
+      label: group.id === 'nominee' ? 'Nominee ' + field.label.toLowerCase() : field.label
+    }));
+  });
+}
+
+function updateProfileIndicator(root, core) {
+  const indicator = root.querySelector('.profile-completion-dock');
+  const value = profilePoints(core);
+  const missing = missingFields(core);
+  const ring = indicator.querySelector('.profile-completion-ring');
+  ring.style.setProperty('--profile-completion', value + '%');
+  ring.dataset.complete = String(value === 100);
+  ring.setAttribute('aria-label', `Profile ${value}% completed. Open profile`);
+  const percent = ring.querySelector('strong');
+  if (percent.textContent !== value + '%') percent.textContent = value + '%';
+  const hint = indicator.querySelector('[data-profile-next]');
+  hint.parentElement.hidden = !missing.length;
+  const next = missing[0];
+  if (!next) return;
+  const count = indicator.querySelector('[data-profile-remaining]');
+  const countText = missing.length === 1 ? '1 field remaining' : missing.length + ' fields remaining';
+  if (count.textContent !== countText) count.textContent = countText;
+  const nextText = (missing.length === 1 ? 'Missing: ' : 'Next: ') + next.label;
+  if (hint.textContent !== nextText) hint.textContent = nextText;
+}
+
+export function renderProfileIndicator() {
+  return `<aside class="profile-completion-dock" aria-label="Profile completion">
+    <div class="profile-completion-widget">
+      <a class="profile-completion-ring" href="#/dashboard/profile">
+        <span aria-live="polite" aria-atomic="true"><strong></strong><small>completed</small></span>
+      </a>
+      <div class="profile-completion-hint">
+        <p data-profile-remaining role="status"></p>
+        <a href="#/dashboard/profile" data-profile-next></a>
+      </div>
+    </div>
+  </aside>`;
+}
+
+function focusProfileField(root, next) {
+  const input = root.querySelector(`[data-core-group="${next.group}"] [data-profile-field="${next.field}"]`);
+  input?.focus({ preventScroll: true });
+  input?.scrollIntoView({ block: 'center' });
+}
+
+export function initProfileIndicator(root) {
+  updateProfileIndicator(root, readProfile().core);
+  root.querySelector('[data-profile-next]').addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const next = missingFields(readProfile().core)[0];
+    if (!next) return;
+    if (root.querySelector('.customer-profile')) {
+      event.preventDefault();
+      focusProfileField(root, next);
+    } else {
+      pendingProfileField = next;
+    }
+  });
+}
+
+function profileField(field, value) {
+  const { id, label, type = 'text', inputmode, min, max, step, pattern } = field;
+  const fieldValue = escapeText(value);
+  const data = `data-profile-field="${id}"${value && !valid(field, value) ? ' aria-invalid="true"' : ''}`;
+  let control;
+  if (type === 'select') {
+    control = `<select ${data}><option value="">Select ${label.toLowerCase()}</option>
+      ${field.options.map(option => `<option${option === value ? ' selected' : ''}>${option}</option>`).join('')}
+    </select>`;
+  } else if (type === 'textarea') {
+    control = `<textarea ${data} maxlength="240" rows="2">${fieldValue}</textarea>`;
+  } else {
+    const bounds = type === 'date' ? `min="1900-01-01" max="${today()}"`
+      : type === 'number' ? `min="${min}"${max ? ` max="${max}"` : ''} step="${step || 1}"`
+      : `maxlength="120"${pattern ? ` pattern="${pattern}"` : ''}`;
+    control = `<input type="${type}" value="${fieldValue}" ${data} ${bounds}${inputmode ? ` inputmode="${inputmode}"` : ''}>`;
+  }
+  return `<label class="profile-input${type === 'textarea' ? ' profile-input-wide' : ''}">
+    <span>${label}</span>
+    ${control}
+  </label>`;
+}
+
+function coreGroup(group, values) {
+  return `<fieldset class="profile-core-card" data-core-group="${group.id}">
+    <legend>${group.title}</legend>
+    <p class="profile-group-completion" data-group-completion>${groupPoints(group, values) * 4}% completed</p>
+    ${group.alternative ? '<p class="profile-small">Enter a sample NID (10–17 digits) or passport (6–16 letters or digits).</p>' : ''}
+    <div class="profile-input-grid">${group.fields.map(field => profileField(field, values[field.id])).join('')}</div>
+  </fieldset>`;
+}
+
+function renderMilestones() {
+  return `<details class="profile-rules">
+    <summary>How the score is calculated</summary>
+    <p>Each of the four sections makes up one quarter of your profile. Valid fields contribute to the overall percentage. You can complete the sections in any order.</p>
+    <ol>
+      <li><strong>25% completed</strong> Fill in Personal details. First name 5%, last name 5%, date of birth 10%, and gender 5%.</li>
+      <li><strong>50% completed</strong> Add Contact information. Email 10%, phone 10%, and address 5%.</li>
+      <li><strong>75% completed</strong> Add a valid NID or passport. Either one completes the 25% Identity section.</li>
+      <li><strong>100% completed</strong> Add Nominee information. Name 10%, relationship 10%, and date of birth 5%.</li>
+    </ol>
+  </details>`;
+}
+
+function renderRecord(group, entry, index) {
+  const value = recordPoints(group, entry);
+  const photo = photos.get(entry.id);
+  return `<section class="profile-record" data-record="${entry.id}">
+    <header>
+      <h4>${group.record} ${index + 1}</h4>
+      <button class="customer-text-button" type="button" data-remove-record
+        aria-label="Remove ${group.record.toLowerCase()} ${index + 1}">Remove</button>
+    </header>
+    <div class="profile-record-score" data-record-score>
+      ${progress(value, group.record + ' ' + (index + 1) + ' completion')}
+      <strong>${value}%</strong>
+    </div>
+    <div class="profile-input-grid">
+      ${group.fields.map(field => field.type === 'file' ? `
+        <div class="profile-input profile-photo">
+          <label class="profile-input">
+            <span>${field.label}</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp" data-profile-photo>
+          </label>
+          <p class="profile-small">JPG, PNG or WebP, up to 5 MB. Preview lasts until the page reloads.</p>
+          <div class="profile-photo-preview" data-photo-preview ${photo ? '' : 'hidden'}>
+            <img ${photo ? `src="${photo}"` : ''} alt="Selected pet photo">
+            <button class="customer-text-button" type="button" data-remove-photo>Remove photo</button>
+          </div>
+          <p class="profile-photo-status profile-small" data-photo-status role="status">${photo ? 'Photo selected for this preview.' : ''}</p>
+        </div>` : profileField(field, entry.values[field.id])).join('')}
+    </div>
+  </section>`;
+}
+
+function savedCount(entries) {
+  return entries.length ? entries.length + ' saved' : 'None saved';
+}
+
+function renderProduct(group, entries) {
+  return `<section class="profile-product" id="profile-product-${group.id}" data-product-group="${group.id}">
+    <header class="profile-product-editor-header">
+      <div><h3 id="profile-product-editor-title">${group.title}</h3><p class="profile-small">${group.note}</p></div>
+      <form method="dialog"><button class="profile-editor-close" aria-label="Close product details" autofocus>×</button></form>
+    </header>
+    <div class="profile-product-editor-body">
+      <div class="profile-product-editor-tools">
+        <h4>${group.heading}</h4>
+        <button class="profile-add" type="button" data-add-record>${group.add}</button>
+      </div>
+      <div class="profile-records">${entries.map((entry, index) => renderRecord(group, entry, index)).join('')}</div>
+    </div>
+  </section>`;
+}
+
+export function renderProfile() {
+  const { core, records } = readProfile();
+  return `<div class="customer-profile">
+    <p class="profile-small">Use sample information. Changes are saved in this browser tab for the demo session.</p>
+    <div class="profile-core-grid">${coreGroups.map(group => coreGroup(group, core)).join('')}</div>
+    ${renderMilestones()}
+    <section class="profile-products" aria-labelledby="profile-products-title">
+      <div class="profile-products-heading">
+        <h2 id="profile-products-title">Saved product details</h2>
+        <p class="profile-product-info"><span aria-hidden="true">i</span>Save these details to prefill your next policy purchase.</p>
+      </div>
+      <div class="profile-product-choices" role="group" aria-label="Insurance products">
+        ${productGroups.map(group => `<button type="button" data-profile-product="${group.id}"
+          aria-haspopup="dialog" aria-controls="profile-product-editor">
+          <strong>${group.title}</strong>
+          <span class="profile-product-meta"><span data-profile-saved>${savedCount(records[group.id] ?? [])}</span><span aria-hidden="true">↗</span></span>
+        </button>`).join('')}
+      </div>
+      <dialog class="profile-product-editor" id="profile-product-editor" aria-labelledby="profile-product-editor-title"></dialog>
+    </section>
+  </div>`;
+}
+
+function updateProgress(container, score) {
+  container.querySelector('progress').value = score;
+  const value = container.querySelector('strong');
+  if (value.textContent !== score + '%') value.textContent = score + '%';
+}
+
+function removePhoto(id) {
+  const url = photos.get(id);
+  if (url) URL.revokeObjectURL(url);
+  photos.delete(id);
+}
+
+function updatePhoto(record, url, message) {
+  const preview = record.querySelector('[data-photo-preview]');
+  preview.hidden = !url;
+  if (url) preview.querySelector('img').src = url;
+  else preview.querySelector('img').removeAttribute('src');
+  record.querySelector('[data-photo-status]').textContent = message;
+}
+
+export function initProfile(root) {
+  const page = root.querySelector('.customer-profile');
+  const profile = readProfile();
+  const productButtons = [...page.querySelectorAll('[data-profile-product]')];
+  const editor = page.querySelector('.profile-product-editor');
+  if (pendingProfileField) {
+    const target = pendingProfileField;
+    pendingProfileField = undefined;
+    requestAnimationFrame(() => {
+      if (page.isConnected) focusProfileField(root, target);
+    });
+  }
+
+  function productContext(target) {
+    const section = target.closest('[data-product-group]');
+    const group = productGroups.find(item => item.id === section.dataset.productGroup);
+    const entries = profile.records[group.id] ??= [];
+    const record = target.closest('[data-record]');
+    const entry = entries.find(item => item.id === record?.dataset.record);
+    return { section, group, entries, record, entry };
+  }
+
+  page.addEventListener('input', event => {
+    const field = event.target.dataset.profileField;
+    if (!field) return;
+    const core = event.target.closest('[data-core-group]');
+    let definition;
+    if (core) {
+      const group = coreGroups.find(item => item.id === core.dataset.coreGroup);
+      definition = group.fields.find(item => item.id === field);
+      profile.core[field] = event.target.value;
+      core.querySelector('[data-group-completion]').textContent = groupPoints(group, profile.core) * 4 + '% completed';
+      updateProfileIndicator(root, profile.core);
+    } else {
+      const { group, record, entry } = productContext(event.target);
+      definition = group.fields.find(item => item.id === field);
+      entry.values[field] = event.target.value;
+      updateProgress(record.querySelector('[data-record-score]'), recordPoints(group, entry));
+    }
+    if (event.target.value.trim() && !valid(definition, event.target.value)) event.target.setAttribute('aria-invalid', 'true');
+    else event.target.removeAttribute('aria-invalid');
+    writeProfile(profile);
+  });
+
+  page.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.profileProduct) {
+      const group = productGroups.find(item => item.id === button.dataset.profileProduct);
+      editor.innerHTML = renderProduct(group, profile.records[group.id] ?? []);
+      editor.showModal();
+      editor.scrollTop = 0;
+      return;
+    }
+    if (!button.matches('[data-add-record], [data-remove-record], [data-remove-photo]')) return;
+    const { section, group, entries, record, entry } = productContext(button);
+    const list = section.querySelector('.profile-records');
+    const count = productButtons.find(option => option.dataset.profileProduct === group.id).querySelector('[data-profile-saved]');
+    if (button.hasAttribute('data-add-record')) {
+      const added = { id: crypto.randomUUID(), values: {} };
+      entries.push(added);
+      count.textContent = savedCount(entries);
+      writeProfile(profile);
+      list.insertAdjacentHTML('beforeend', renderRecord(group, added, entries.length - 1));
+      list.lastElementChild.querySelector('[data-profile-field]').focus();
+    } else if (button.hasAttribute('data-remove-record')) {
+      removePhoto(entry.id);
+      entries.splice(entries.indexOf(entry), 1);
+      count.textContent = savedCount(entries);
+      writeProfile(profile);
+      list.innerHTML = entries.map((item, index) => renderRecord(group, item, index)).join('');
+      section.querySelector('[data-add-record]').focus();
+    } else if (button.hasAttribute('data-remove-photo')) {
+      removePhoto(entry.id);
+      const input = record.querySelector('[data-profile-photo]');
+      input.value = '';
+      updatePhoto(record, null, 'Photo removed.');
+      updateProgress(record.querySelector('[data-record-score]'), recordPoints(group, entry));
+      input.focus();
+    }
+  });
+
+  page.addEventListener('change', async event => {
+    const input = event.target;
+    if (!input.hasAttribute('data-profile-photo')) return;
+    const file = input.files[0];
+    if (!file) return;
+    const { group, record, entry } = productContext(input);
+    if (!imageTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+      input.value = '';
+      updatePhoto(record, photos.get(entry.id), 'Choose a JPG, PNG or WebP image up to 5 MB.');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.src = url;
+    const readable = await image.decode().then(() => true, () => false);
+    if (!input.isConnected || input.files[0] !== file || !readable) {
+      URL.revokeObjectURL(url);
+      if (input.isConnected && input.files[0] === file) {
+        input.value = '';
+        updatePhoto(record, photos.get(entry.id), 'This image could not be opened. Choose another file.');
+      }
+      return;
+    }
+    removePhoto(entry.id);
+    photos.set(entry.id, url);
+    updatePhoto(record, url, 'Photo selected for this preview.');
+    updateProgress(record.querySelector('[data-record-score]'), recordPoints(group, entry));
+  });
+}

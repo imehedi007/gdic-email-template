@@ -1,0 +1,213 @@
+.renewal-cards {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  list-style: none;
+}
+
+.renewal-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--color-blue-border);
+  border-radius: 10px;
+  background: var(--color-blue-subtle);
+  overflow-wrap: anywhere;
+}
+
+.renewal-card-main,
+.renewal-card-checkout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.renewal-card-main h3 {
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.renewal-countdown,
+.renewal-paid {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: .85rem;
+  font-weight: 700;
+}
+
+.renewal-countdown {
+  background: var(--color-yellow-light);
+  color: var(--color-blue-dark);
+}
+
+.renewal-paid,
+.renewal-success {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.renewal-ncb-label {
+  color: var(--color-blue-primary);
+  font-weight: 700;
+  font-size: .85rem;
+}
+
+.renewal-card-checkout > div > * {
+  display: block;
+}
+
+.renewal-card-checkout strong {
+  color: var(--color-blue-dark);
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.renewal-card-checkout .customer-muted {
+  font-size: .85rem;
+}
+
+.renewal-dialog {
+  width: min(600px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  margin: auto;
+  border: 1px solid var(--color-blue-border);
+  border-radius: 14px;
+  background: var(--color-white);
+  color: var(--color-blue-dark);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.renewal-dialog::backdrop {
+  background: rgb(0 29 61 / 62%);
+}
+
+.renewal-dialog-header,
+.renewal-dialog-body {
+  padding: clamp(14px, 3vw, 24px);
+}
+
+.renewal-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-blue-border);
+  background: var(--color-blue-subtle);
+}
+
+.renewal-dialog-header h2 {
+  font-size: clamp(1.3rem, 3vw, 1.75rem);
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.renewal-close {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-blue-border);
+  border-radius: 8px;
+  background: var(--color-white);
+  color: var(--color-blue-primary);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.renewal-dialog-body,
+.renewal-breakdown,
+.renewal-coverage {
+  display: grid;
+  gap: 12px;
+}
+
+.renewal-coverage {
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+}
+
+.renewal-coverage dt {
+  color: var(--color-slate-600);
+  font-size: .86rem;
+}
+
+.renewal-breakdown {
+  gap: 6px;
+}
+
+.renewal-breakdown > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+
+.renewal-breakdown dd,
+.renewal-coverage dd {
+  font-weight: 700;
+}
+
+.renewal-breakdown dd {
+  text-align: end;
+}
+
+.renewal-breakdown .renewal-total {
+  padding-top: 8px;
+  border-top: 1px solid var(--color-blue-border);
+  color: var(--color-blue-primary);
+  font-size: 1.13rem;
+  font-weight: 700;
+}
+
+.renewal-ncb-note,
+.renewal-success {
+  padding: 9px 12px;
+  border-radius: 7px;
+}
+
+.renewal-ncb-note {
+  background: var(--color-blue-light);
+  color: var(--color-blue-primary);
+}
+
+.renewal-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 4px 10px 7px;
+  border: 1px solid var(--color-blue-border);
+  border-radius: 7px;
+}
+
+.renewal-methods legend {
+  padding-inline: 4px;
+  font-weight: 700;
+}
+
+.renewal-methods label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.renewal-methods input {
+  accent-color: var(--color-blue-primary);
+}
+
+@media (max-width: 420px) {
+  .renewal-card-checkout,
+  .renewal-card-checkout .customer-button {
+    width: 100%;
+  }
+
+  .renewal-coverage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}

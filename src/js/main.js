@@ -3,6 +3,7 @@ import { renderTemplateGallery } from './gallery.js';
 import { renderTemplateViewer } from './viewer.js';
 import { initContrastCards } from './contrast.js';
 import { renderDocumentation } from './documentation.js';
+import { renderDashboard } from './dashboard.js';
 
 function updateNavigation(currentPath) {
   document.querySelectorAll("#nav-links a").forEach(link => {
@@ -29,6 +30,7 @@ function handleRouting() {
   const brandSection = document.getElementById("brand-exploration-view");
   const appRoot = document.getElementById("app-root");
   const currentPath = route.view === "documentation" ? "#/documentation"
+    : route.view === "dashboard" ? "#/dashboard"
     : route.view === "gallery" ? getGalleryPath(route.category) : window.location.hash;
   updateNavigation(currentPath);
 
@@ -45,6 +47,11 @@ function handleRouting() {
     if (brandSection) brandSection.style.display = "none";
     if (appRoot) appRoot.style.display = "block";
     renderTemplateViewer(route.id, route.type);
+    window.scrollTo(0, 0);
+  } else if (route.view === "dashboard") {
+    if (brandSection) brandSection.style.display = "none";
+    if (appRoot) appRoot.style.display = "block";
+    renderDashboard(appRoot, route.section);
     window.scrollTo(0, 0);
   } else {
     // Gallery View
