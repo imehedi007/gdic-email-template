@@ -1,4 +1,5 @@
 import '../styles/profile.css';
+import { districtsByDivision } from '../data/bangladesh-districts.js';
 
 const profileKey = 'gdic-demo-profile';
 const photos = new Map();
@@ -19,7 +20,7 @@ const coreGroups = [
   { id: 'contact', title: 'Contact information', fields: [
     { id: 'email', label: 'Email address', type: 'email', points: 10 },
     { id: 'phone', label: 'Contact phone', type: 'tel', points: 10 },
-    { id: 'address', label: 'Present address', type: 'textarea', points: 5 }
+    { id: 'address', label: 'Address', type: 'textarea', points: 5 }
   ] },
   { id: 'identity', title: 'Identity document', alternative: true, fields: [
     { id: 'nid', label: 'National ID (NID)', inputmode: 'numeric', pattern: '[0-9]{10,17}', points: 25 },
@@ -128,7 +129,20 @@ function valid(field, raw) {
 }
 
 function hasCoreField(field, profile) {
+  if (field.id === 'address') return !nextAddressField(profile.core);
   return field.type === 'avatar' ? Boolean(profile.avatar) : valid(field, profile.core[field.id]);
+}
+
+function districtsFor(division) {
+  return Object.hasOwn(districtsByDivision, division) ? districtsByDivision[division] : [];
+}
+
+function nextAddressField({ division, area, address }) {
+  const districts = districtsFor(division);
+  if (!districts.length) return { field: 'division', label: 'Division' };
+  if (!districts.includes(area)) return { field: 'area', label: 'Area' };
+  if (!address?.trim()) return { field: 'address', label: 'Address' };
+  return null;
 }
 
 function groupPoints(group, profile) {
@@ -159,7 +173,7 @@ function missingFields(profile) {
         ? [{ group: group.id, field: missing[0].id, label: 'NID or passport' }]
         : [];
     }
-    return missing.map(field => ({
+    return missing.map(field => field.id === 'address' ? { group: group.id, ...nextAddressField(profile.core) } : ({
       group: group.id, field: field.id,
       label: group.id === 'nominee' ? 'Nominee ' + field.label.toLowerCase() : field.label
     }));
@@ -202,7 +216,7 @@ export function renderProfileIndicator() {
 }
 
 function focusProfileField(root, next) {
-  const input = root.querySelector(`[data-core-group="${next.group}"] [data-profile-field="${next.field}"]`);
+  const input = root.querySelector(`[data-core-group="${next.group}"] :is([data-profile-field="${next.field}"], [data-address-part="${next.field}"])`);
   input?.focus({ preventScroll: true });
   input?.scrollIntoView({ block: 'center' });
 }
@@ -232,7 +246,7 @@ function profileField(field, value) {
       ${field.options.map(option => `<option${option === value ? ' selected' : ''}>${option}</option>`).join('')}
     </select>`;
   } else if (type === 'textarea') {
-    control = `<textarea ${data} maxlength="240" rows="2">${fieldValue}</textarea>`;
+    control = `<textarea ${data} maxlength="240" rows="2" autocomplete="street-address">${fieldValue}</textarea>`;
   } else {
     const bounds = type === 'date' ? `min="1900-01-01" max="${today()}"`
       : type === 'number' ? `min="${min}"${max ? ` max="${max}"` : ''} step="${step || 1}"`
@@ -264,13 +278,38 @@ function renderAvatar(photo) {
   </div>`;
 }
 
+function renderAddress(field, { division, area, address }) {
+  const districts = districtsFor(division);
+  return `
+    <label class="profile-input">
+      <span>Country</span>
+      <select autocomplete="country-name" disabled><option selected>Bangladesh</option></select>
+    </label>
+    <label class="profile-input">
+      <span>Division</span>
+      <select data-address-part="division" autocomplete="address-level1">
+        <option value="">Select division</option>
+        ${Object.keys(districtsByDivision).map(name => `<option${name === division ? ' selected' : ''}>${name}</option>`).join('')}
+      </select>
+    </label>
+    <label class="profile-input profile-input-wide">
+      <span>Area</span>
+      <select data-address-part="area" autocomplete="address-level2" ${districts.length ? '' : 'disabled'}>
+        <option value="">${districts.length ? 'Select district' : 'Select division first'}</option>
+        ${districts.map(name => `<option${name === area ? ' selected' : ''}>${name}</option>`).join('')}
+      </select>
+    </label>
+    ${profileField(field, address)}
+  `;
+}
+
 function coreGroup(group, profile) {
   return `<fieldset class="profile-core-card" data-core-group="${group.id}">
     <legend>${group.title}</legend>
     ${group.id === 'personal' ? renderAvatar(profile.avatar) : ''}
     ${group.alternative ? '<p class="profile-small">Enter a sample NID (10–17 digits) or passport (6–16 letters or digits).</p>' : ''}
     <div class="profile-input-grid">${group.fields.filter(field => field.type !== 'avatar')
-      .map(field => profileField(field, profile.core[field.id])).join('')}</div>
+      .map(field => field.id === 'address' ? renderAddress(field, profile.core) : profileField(field, profile.core[field.id])).join('')}</div>
   </fieldset>`;
 }
 
@@ -450,6 +489,26 @@ export function initProfile(root) {
   const page = root.querySelector('.customer-profile');
   const profile = readProfile();
   initAvatar(root, page, profile);
+  const division = page.querySelector('[data-address-part="division"]');
+  const area = page.querySelector('[data-address-part="area"]');
+
+  division.addEventListener('change', () => {
+    const districts = districtsFor(division.value);
+    profile.core.division = division.value;
+    profile.core.area = '';
+    area.replaceChildren(
+      new Option(districts.length ? 'Select district' : 'Select division first', ''),
+      ...districts.map(district => new Option(district, district))
+    );
+    area.disabled = !districts.length;
+    writeProfile(profile);
+    updateProfileIndicator(root, profile);
+  });
+  area.addEventListener('change', () => {
+    profile.core.area = area.value;
+    writeProfile(profile);
+    updateProfileIndicator(root, profile);
+  });
   const productButtons = [...page.querySelectorAll('[data-profile-product]')];
   const editor = page.querySelector('.profile-product-editor');
   if (pendingProfileField) {

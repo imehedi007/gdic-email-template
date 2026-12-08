@@ -237,6 +237,12 @@
   resize: vertical;
 }
 
+[data-core-group="contact"] select:disabled {
+  color: var(--color-slate-600);
+  background: var(--color-blue-subtle);
+  opacity: 1;
+}
+
 .profile-input input[aria-invalid=true] {
   border-color: var(--color-danger-text);
 }

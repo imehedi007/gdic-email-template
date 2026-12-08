@@ -77,12 +77,13 @@ const sections = [
           <thead><tr><th scope="col">Section</th><th scope="col">Fields and contribution to the overall percentage</th></tr></thead>
           <tbody>
             <tr><th scope="row">Personal details</th><td>First name, last name, date of birth, gender, and profile picture add 5 percentage points each.</td></tr>
-            <tr><th scope="row">Contact information</th><td>Email address adds 10, contact phone adds 10, and present address adds 5.</td></tr>
+            <tr><th scope="row">Contact information</th><td>Email address adds 10, contact phone adds 10, and the complete present address adds 5.</td></tr>
             <tr><th scope="row">Identity document</th><td>One valid NID or passport adds 25. Entering both still adds 25.</td></tr>
             <tr><th scope="row">Nominee information</th><td>Full name adds 10, relationship adds 10, and date of birth adds 5.</td></tr>
           </tbody>
         </table>
       </div>
+      <p>The present address starts with Bangladesh as the fixed country. Select a division, choose its district in <strong>Area</strong>, and enter the street or local address. Changing the division clears the Area selection and keeps the address text. The address counts as one remaining item until all three editable fields are complete.</p>
       <p>Blank or invalid entries contribute zero. The demo accepts birth dates from 1 January 1900 through today, NIDs with 10–17 digits, and passports with 6–16 letters or digits. The identity section counts as one remaining item until either document is valid. These checks determine completion in the demo. Use your account and identity verification rules for production.</p>
       <h3>Example milestones</h3>
       <p>Starting with an empty profile, this is one way to reach each milestone. Customers can complete sections in any order.</p>
