@@ -118,7 +118,10 @@ function renderFields(id) {
         </details>`
       ].join('');
     case 'ppa':
-      return ageRange('ppa-age', 18, 65);
+      return `<div class="premium-calculator-field-wide premium-calculator-eligibility">
+        <p>Age eligibility</p>
+        <strong>18–65 years only</strong>
+      </div>`;
     case 'nibedita':
       return [
         select('nibedita-plan', 'Plan', [['eco', 'Nibedita Eco'], ['plus', 'Nibedita Plus'], ['regular', 'Nibedita Regular']]),
@@ -315,7 +318,7 @@ function syncPanel(form, id, changed) {
   }
 
   if (id === 'ppa' && !changed) {
-    setResult(form, 'Fixed staging rate for ages 18–65.', 69, { 'Base premium': 60, VAT: 9 });
+    setResult(form, 'Same rate across the eligible age range.', 69, { 'Base premium': 60, VAT: 9 });
   }
 
   if (id === 'pet') {
