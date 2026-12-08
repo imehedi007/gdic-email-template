@@ -49,12 +49,67 @@ const sections = [
     id: "getting-started",
     title: "Using this guide",
     content: `
-      <p>Use this site as the design reference when building GDIC’s transactional messages in your email or SMS delivery system.</p>
+      <p>Use this site as the design reference for GDIC’s transactional messages and the customer dashboard.</p>
       <ol>
         <li>Choose the customer event in <a href="#/">All Templates</a> and open its Email or SMS preview. Use the <a href="#/documentation/renewal-timeline">renewal timeline</a> for messages before and after policy expiry.</li>
         <li>Match the preview’s copy, content order, status labels, and actions. Use the <a href="#/documentation/brand-and-accessibility">brand rules</a> for fonts, colors, and contrast.</li>
         <li>Replace the sample values with data from your own system. Check the finished message against the <a href="#/documentation/client-testing">client testing checklist</a> before release.</li>
+        <li>Use the <a href="#/documentation/user-profile">User profile and completion</a> guide to walk through registration, profile updates, and saved details for future purchases.</li>
       </ol>
+    `
+  },
+  {
+    id: "user-profile",
+    title: "User profile and completion",
+    content: `
+      <h3>Customer journey</h3>
+      <ol>
+        <li>Open the <a href="#/dashboard">User Dashboard</a> and sign in with <code>admin</code> for both fields to start with an empty profile. To see registration prefill, <a href="#/dashboard/register">create a demo account</a> with sample data. The dashboard carries over the first name, email, and mobile number, plus any last name, date of birth, NID, or passport number entered during sign-up.</li>
+        <li>Open <a href="#/dashboard/profile">Profile</a> to edit personal, contact, identity, and nominee details. The dashboard ring updates as entries become valid or are removed. It shows the overall percentage and the number of fields remaining. The <strong>Next</strong> link opens Profile and focuses the first incomplete field. When one field remains, it is labelled <strong>Missing</strong>.</li>
+        <li>Upload, change, or remove a profile picture under <strong>Personal details</strong>. A successfully saved picture adds 5 percentage points. At 100%, the ring turns green and the remaining-fields prompt disappears.</li>
+        <li>Open a product under <strong>Saved product details</strong>. Add or remove records as needed. Each product can hold multiple records, and each record shows its own completion percentage.</li>
+        <li>In the purchase journey, let customers select a saved record for the relevant product, prefill matching fields, and review or edit them before submitting. The hosted demo covers the profile editor and saved records. Checkout prefill is part of the implementation handoff.</li>
+      </ol>
+      <h3>How completion is calculated</h3>
+      <p>Add the percentage points for valid inputs across the four sections. Each section contributes up to 25 points toward the overall 100%. A valid NID or a valid passport fills the identity section once. For a section’s own displayed percentage, divide its earned points by 25 and multiply by 100. For example, a valid email alone shows 40% in Contact information and adds 10 points to the overall ring.</p>
+      <div class="docs-table-scroll" role="region" aria-label="Profile completion weights" tabindex="0">
+        <table class="docs-table">
+          <thead><tr><th scope="col">Section</th><th scope="col">Fields and contribution to the overall percentage</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Personal details</th><td>First name, last name, date of birth, gender, and profile picture add 5 percentage points each.</td></tr>
+            <tr><th scope="row">Contact information</th><td>Email address adds 10, contact phone adds 10, and present address adds 5.</td></tr>
+            <tr><th scope="row">Identity document</th><td>One valid NID or passport adds 25. Entering both still adds 25.</td></tr>
+            <tr><th scope="row">Nominee information</th><td>Full name adds 10, relationship adds 10, and date of birth adds 5.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Blank or invalid entries contribute zero. The demo accepts birth dates from 1 January 1900 through today, NIDs with 10–17 digits, and passports with 6–16 letters or digits. The identity section counts as one remaining item until either document is valid. These checks determine completion in the demo. Use your account and identity verification rules for production.</p>
+      <h3>Example milestones</h3>
+      <p>Starting with an empty profile, this is one way to reach each milestone. Customers can complete sections in any order.</p>
+      <ol>
+        <li><strong>25% complete.</strong> Fill the five Personal details fields, including the profile picture. A new demo account can also reach 25% from first name, email, and mobile alone (5 + 10 + 10).</li>
+        <li><strong>50% complete.</strong> Add a valid email, phone, and address to the finished Personal details section (25 + 25).</li>
+        <li><strong>75% complete.</strong> Add a valid NID or passport (50 + 25).</li>
+        <li><strong>100% complete.</strong> Add the nominee’s name, relationship, and date of birth (75 + 25). Removing the profile picture brings completion back to 95% and shows it as the missing field.</li>
+      </ol>
+      <h3>Saved product details</h3>
+      <p>Each record has four fields worth 25% each. Its percentage belongs to that individual record. The overall profile ring uses the four core sections above.</p>
+      <div class="docs-table-scroll" role="region" aria-label="Saved details by product" tabindex="0">
+        <table class="docs-table docs-product-table">
+          <thead><tr><th scope="col">Product</th><th scope="col">Details saved per record</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Travel Insurance</th><td>Traveller name as shown on the passport, date of birth, passport number, and contact phone.</td></tr>
+            <tr><th scope="row">Motor Insurance</th><td>Registration number, make and model, model year, and engine capacity (cc).</td></tr>
+            <tr><th scope="row">Peoples Personal Accident</th><td>Insured person’s name, date of birth, relationship to the customer, and contact phone.</td></tr>
+            <tr><th scope="row">Nibedita</th><td>Insured woman’s name, relationship to the customer, date of birth, and contact phone. The customer can select herself or add another person such as her mother, sister, or wife.</td></tr>
+            <tr><th scope="row">Pet Insurance</th><td>Pet name, species (cat or dog), age in years, and photo. A record with the first three fields filled shows 75% until a readable photo is selected.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="docs-note">
+        <h3>Demo data and images</h3>
+        <p>Use sample information. Profile edits and saved record fields are saved in the current browser tab for the demo session. Profile pictures and pet photos accept JPG, PNG, or WebP up to 5 MB. The profile picture is saved as a thumbnail. Pet photos are previews that reset on page reload. Signing out clears profile edits and product records. Signing back in with a demo registration restores the sign-up details.</p>
+      </div>
     `
   },
   {
@@ -201,7 +256,7 @@ export function renderDocumentation(sectionId) {
         <header class="docs-hero">
           <div class="container">
             <h1>Developer Documentation</h1>
-            <p>Design and delivery reference for Green Delta Insurance PLC’s transactional email and SMS.</p>
+            <p>Implementation guide for Green Delta Insurance PLC’s email and SMS templates, customer dashboard, and profile completion.</p>
           </div>
         </header>
         <div class="container docs-layout">

@@ -199,6 +199,30 @@
   margin-left: var(--space-2);
 }
 
+.docs-product-table {
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.docs-product-table thead th:first-child {
+  width: 22%;
+}
+
+.docs-table.docs-product-table :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .docs-product-table thead th:first-child {
+    width: 34%;
+  }
+
+  .docs-product-table :is(th, td) {
+    padding-inline: var(--space-2);
+  }
+}
+
 .docs-content .docs-timeline {
   display: grid;
   gap: var(--space-3);
