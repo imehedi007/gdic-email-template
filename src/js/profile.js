@@ -274,19 +274,6 @@ function coreGroup(group, profile) {
   </fieldset>`;
 }
 
-function renderMilestones() {
-  return `<details class="profile-rules">
-    <summary>How the score is calculated</summary>
-    <p>Each of the four sections makes up one quarter of your profile. Valid fields contribute to the overall percentage. You can complete the sections in any order.</p>
-    <ol>
-      <li><strong>25% completed</strong> Fill in Personal details. First name, last name, date of birth, gender and profile picture each contribute 5%.</li>
-      <li><strong>50% completed</strong> Add Contact information. Email 10%, phone 10%, and address 5%.</li>
-      <li><strong>75% completed</strong> Add a valid NID or passport. Either one completes the 25% Identity section.</li>
-      <li><strong>100% completed</strong> Add Nominee information. Name 10%, relationship 10%, and date of birth 5%.</li>
-    </ol>
-  </details>`;
-}
-
 function renderRecord(group, entry, index) {
   const value = recordPoints(group, entry);
   const photo = photos.get(entry.id);
@@ -344,7 +331,6 @@ export function renderProfile() {
   return `<div class="customer-profile">
     <p class="profile-small">Use sample information. Changes are saved in this browser tab for the demo session.</p>
     <div class="profile-core-grid">${coreGroups.map(group => coreGroup(group, profile)).join('')}</div>
-    ${renderMilestones()}
     <section class="profile-products" aria-labelledby="profile-products-title">
       <div class="profile-products-heading">
         <h2 id="profile-products-title">Saved product details</h2>

@@ -127,15 +127,13 @@
 }
 
 .profile-core-grid,
-.profile-input-grid,
-.profile-rules ol {
+.profile-input-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
 .profile-core-card,
-.profile-rules,
 .profile-record {
   min-width: 0;
   padding: clamp(12px, 2vw, 20px);
@@ -243,32 +241,8 @@
   border-color: var(--color-danger-text);
 }
 
-.profile-rules summary {
-  color: var(--color-blue-primary);
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.profile-rules p,
-.profile-rules ol,
 .profile-core-card > .profile-small + .profile-input-grid {
   margin-top: 10px;
-}
-
-.profile-rules ol {
-  list-style: none;
-}
-
-.profile-rules li {
-  padding: 10px 12px;
-  border-radius: 7px;
-  background: var(--color-blue-subtle);
-}
-
-.profile-rules li strong {
-  display: block;
-  color: var(--color-blue-primary);
 }
 
 .profile-products {
@@ -576,8 +550,7 @@
 }
 
 @media (max-width: 480px) {
-  .profile-input-grid,
-  .profile-rules ol {
+  .profile-input-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
